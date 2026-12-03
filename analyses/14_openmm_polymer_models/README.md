@@ -1,0 +1,5 @@
+# Analysis 14 — Coarse-grained OpenMM ring-polymer simulations of chromosome reorganization
+
+- **Files:** `code/` (12), `data/` (0), `results/` (16)
+- **Shared primary inputs:** [`../../data/`](../../data/)
+- **Methods overview:** [`../../methods/Methods_Overview.md`](../../methods/Methods_Overview.md)

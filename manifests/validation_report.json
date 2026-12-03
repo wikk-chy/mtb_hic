@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "manifest_files": 366,
+  "manifest_bytes": 344700741,
+  "analysis_modules": 15,
+  "errors": [],
+  "checks": [
+    "file existence",
+    "file size",
+    "SHA-256",
+    "unique paths",
+    "no figure/manuscript binaries",
+    "retired CID exclusions",
+    "100 MiB per-file limit",
+    "complete manifest coverage"
+  ]
+}

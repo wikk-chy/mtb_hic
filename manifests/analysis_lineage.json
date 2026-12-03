@@ -1,0 +1,137 @@
+[
+  {
+    "analysis_id": "Analysis 01",
+    "module_path": "analyses/01_napm_insulation_loop_integration",
+    "title": "High-resolution 1-kb/5-kb insulation, NapM occupancy, chromatin-loop anchor enrichment, and transcriptional decoupling",
+    "code_files": 8,
+    "data_files": 11,
+    "result_files": 2,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 02",
+    "module_path": "analyses/02_wt_hic_reproducibility",
+    "title": "Wild-type Hi-C biological replicate reproducibility and P(s) decay analysis",
+    "code_files": 2,
+    "data_files": 0,
+    "result_files": 3,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 03",
+    "module_path": "analyses/03_napm_network_enrichment",
+    "title": "Multi-layer network enrichment across DNA-binding proteins",
+    "code_files": 3,
+    "data_files": 0,
+    "result_files": 6,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 04",
+    "module_path": "analyses/04_napm_ko_go_kegg_enrichment",
+    "title": "GO and KEGG pathway enrichment of napM-KO differentially expressed genes",
+    "code_files": 2,
+    "data_files": 4,
+    "result_files": 8,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 05",
+    "module_path": "analyses/05_stress_spatial_directionality",
+    "title": "Spatial distribution and directional remodeling under stress",
+    "code_files": 1,
+    "data_files": 0,
+    "result_files": 3,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 06",
+    "module_path": "analyses/06_napm_hypoxia_delta_remodeling",
+    "title": "NapM expression, hypoxic 1-kb insulation remodeling, and architectural protein co-regulation",
+    "code_files": 2,
+    "data_files": 1,
+    "result_files": 4,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 07",
+    "module_path": "analyses/07_napm_binding_mechanism_ppi",
+    "title": "NapM genomic occupancy, sequence context, transcriptional integration, and PPI network",
+    "code_files": 12,
+    "data_files": 4,
+    "result_files": 19,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 08",
+    "module_path": "analyses/08_stress_transcriptome_crossvalidation",
+    "title": "Cross-validation of stress-induced transcriptional and structural signatures",
+    "code_files": 4,
+    "data_files": 3,
+    "result_files": 8,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 09",
+    "module_path": "analyses/09_circular_eigenvector_saddle",
+    "title": "Circular-chromosome eigenvector, saddle segregation, and negative controls",
+    "code_files": 6,
+    "data_files": 20,
+    "result_files": 8,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 10",
+    "module_path": "analyses/10_cid_directionality_validation",
+    "title": "Directionality index and chromosomal interaction domain (CID) boundary validation",
+    "code_files": 3,
+    "data_files": 0,
+    "result_files": 4,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 11",
+    "module_path": "analyses/11_chromosight_loop_validation",
+    "title": "Chromosight chromatin-loop calling and aggregate peak analysis (APA) validation",
+    "code_files": 2,
+    "data_files": 4,
+    "result_files": 5,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 12",
+    "module_path": "analyses/12_wt_ko_compaction_metrics",
+    "title": "Replicate-level comparison of wild-type and napM-KO chromosome compaction and multi-run LorDG 3D ensembles",
+    "code_files": 4,
+    "data_files": 0,
+    "result_files": 17,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 13",
+    "module_path": "analyses/13_stress_oriter_signatures",
+    "title": "Stress-induced ori-ter apposition and inter-arm remodeling signatures",
+    "code_files": 3,
+    "data_files": 0,
+    "result_files": 3,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 14",
+    "module_path": "analyses/14_openmm_polymer_models",
+    "title": "Coarse-grained OpenMM ring-polymer simulations of chromosome reorganization",
+    "code_files": 12,
+    "data_files": 0,
+    "result_files": 16,
+    "methods": "methods/Methods_Overview.md"
+  },
+  {
+    "analysis_id": "Analysis 15",
+    "module_path": "analyses/15_validated_feature_reevaluation",
+    "title": "Downstream re-evaluation of segregation, transcriptional coordination, and loop-anchor networks",
+    "code_files": 3,
+    "data_files": 0,
+    "result_files": 5,
+    "methods": "methods/Methods_Overview.md"
+  }
+]

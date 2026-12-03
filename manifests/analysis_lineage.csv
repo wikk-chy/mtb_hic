@@ -1,0 +1,16 @@
+analysis_id,module_path,title,code_files,data_files,result_files,methods
+Analysis 01,analyses/01_napm_insulation_loop_integration,"High-resolution 1-kb/5-kb insulation, NapM occupancy, chromatin-loop anchor enrichment, and transcriptional decoupling",8,11,2,methods/Methods_Overview.md
+Analysis 02,analyses/02_wt_hic_reproducibility,Wild-type Hi-C biological replicate reproducibility and P(s) decay analysis,2,0,3,methods/Methods_Overview.md
+Analysis 03,analyses/03_napm_network_enrichment,Multi-layer network enrichment across DNA-binding proteins,3,0,6,methods/Methods_Overview.md
+Analysis 04,analyses/04_napm_ko_go_kegg_enrichment,GO and KEGG pathway enrichment of napM-KO differentially expressed genes,2,4,8,methods/Methods_Overview.md
+Analysis 05,analyses/05_stress_spatial_directionality,Spatial distribution and directional remodeling under stress,1,0,3,methods/Methods_Overview.md
+Analysis 06,analyses/06_napm_hypoxia_delta_remodeling,"NapM expression, hypoxic 1-kb insulation remodeling, and architectural protein co-regulation",2,1,4,methods/Methods_Overview.md
+Analysis 07,analyses/07_napm_binding_mechanism_ppi,"NapM genomic occupancy, sequence context, transcriptional integration, and PPI network",12,4,19,methods/Methods_Overview.md
+Analysis 08,analyses/08_stress_transcriptome_crossvalidation,Cross-validation of stress-induced transcriptional and structural signatures,4,3,8,methods/Methods_Overview.md
+Analysis 09,analyses/09_circular_eigenvector_saddle,"Circular-chromosome eigenvector, saddle segregation, and negative controls",6,20,8,methods/Methods_Overview.md
+Analysis 10,analyses/10_cid_directionality_validation,Directionality index and chromosomal interaction domain (CID) boundary validation,3,0,4,methods/Methods_Overview.md
+Analysis 11,analyses/11_chromosight_loop_validation,Chromosight chromatin-loop calling and aggregate peak analysis (APA) validation,2,4,5,methods/Methods_Overview.md
+Analysis 12,analyses/12_wt_ko_compaction_metrics,Replicate-level comparison of wild-type and napM-KO chromosome compaction and multi-run LorDG 3D ensembles,4,0,17,methods/Methods_Overview.md
+Analysis 13,analyses/13_stress_oriter_signatures,Stress-induced ori-ter apposition and inter-arm remodeling signatures,3,0,3,methods/Methods_Overview.md
+Analysis 14,analyses/14_openmm_polymer_models,Coarse-grained OpenMM ring-polymer simulations of chromosome reorganization,12,0,16,methods/Methods_Overview.md
+Analysis 15,analyses/15_validated_feature_reevaluation,"Downstream re-evaluation of segregation, transcriptional coordination, and loop-anchor networks",3,0,5,methods/Methods_Overview.md
