@@ -3,7 +3,7 @@ Analysis 01,analyses/01_napm_insulation_loop_integration,"High-resolution 1-kb/5
 Analysis 02,analyses/02_wt_hic_reproducibility,Wild-type Hi-C biological replicate reproducibility and P(s) decay analysis,2,0,3,methods/Methods_Overview.md
 Analysis 03,analyses/03_napm_network_enrichment,Multi-layer network enrichment across DNA-binding proteins,3,0,6,methods/Methods_Overview.md
 Analysis 04,analyses/04_napm_ko_go_kegg_enrichment,GO and KEGG pathway enrichment of napM-KO differentially expressed genes,2,4,8,methods/Methods_Overview.md
-Analysis 05,analyses/05_stress_spatial_directionality,Spatial distribution and directional remodeling under stress,1,0,3,methods/Methods_Overview.md
+Analysis 05,analyses/05_stress_spatial_directionality,Spatial distribution and directional remodeling under stress,2,0,3,methods/Methods_Overview.md
 Analysis 06,analyses/06_napm_hypoxia_delta_remodeling,"NapM expression, hypoxic 1-kb insulation remodeling, and architectural protein co-regulation",2,1,4,methods/Methods_Overview.md
 Analysis 07,analyses/07_napm_binding_mechanism_ppi,"NapM genomic occupancy, sequence context, transcriptional integration, and PPI network",12,4,19,methods/Methods_Overview.md
 Analysis 08,analyses/08_stress_transcriptome_crossvalidation,Cross-validation of stress-induced transcriptional and structural signatures,4,3,8,methods/Methods_Overview.md

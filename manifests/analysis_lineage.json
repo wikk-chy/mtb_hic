@@ -39,7 +39,7 @@
     "analysis_id": "Analysis 05",
     "module_path": "analyses/05_stress_spatial_directionality",
     "title": "Spatial distribution and directional remodeling under stress",
-    "code_files": 1,
+    "code_files": 2,
     "data_files": 0,
     "result_files": 3,
     "methods": "methods/Methods_Overview.md"
