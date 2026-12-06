@@ -279,12 +279,12 @@ valsA = [str_orig, str_syn, shuf.mean()]
 axA2.bar([0, 1, 2], valsA, color=[C_RED, "#8A94A0", "#CBD5E1"], edgecolor="black", lw=0.5, width=0.58)
 axA2.errorbar(2, shuf.mean(), yerr=shuf.std(), color="black", capsize=3, lw=1.0)
 axA2.set_xticks([0, 1, 2], ["Real\nWT", "Synthetic\nP(s) only", "Shuffled\n(mean)"])
-axA2.set_ylabel("Saddle strength\n" + r"$\log_2$((AA+BB)/AB)")
+axA2.set_ylabel("ori–ter separation\n" + r"$\log_2(\mu_{\mathrm{same}}/\mu_{\mathrm{cross}})$")
 axA2.axhline(0, color="#444444", lw=0.6)
 axA2.set_ylim(-0.05, str_orig * 1.24)
 for x, v in zip([0, 1, 2], valsA):
     axA2.text(x, v + 0.045, f"{v:.2f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold" if x == 0 else "normal")
-axA2.set_title("No compartment signal from\ndistance decay alone", loc="left", pad=6, fontweight="bold", color=C_TEXT)
+axA2.set_title("No axial separation from\ndistance decay alone", loc="left", pad=6, fontweight="bold", color=C_TEXT)
 clean_spines(axA2)
 
 # ---- Row 2: Panel B (shuffle) + Panel C (PC1 identity: 3 panels sharing y-axis cleanly!) ----
@@ -295,7 +295,7 @@ axB.set_xlim(-0.08, str_orig * 1.12)
 axB.text(str_orig - 0.06, axB.get_ylim()[1] * 0.80,
          f"Observed = {str_orig:.2f}\nEmpirical P < {max(p_shuf, 1/(NSHUF+1)):.2f}",
          color=C_RED, fontsize=6.9, fontweight="bold", va="top", ha="right")
-axB.set_xlabel("Saddle strength " + r"$\log_2$((AA+BB)/AB)")
+axB.set_xlabel("ori–ter separation " + r"$\log_2(\mu_{\mathrm{same}}/\mu_{\mathrm{cross}})$")
 axB.set_ylabel("Count")
 axB.set_title(f"Shuffle control (n = {NSHUF})", loc="left", pad=6, fontweight="bold", color=C_TEXT)
 clean_spines(axB)

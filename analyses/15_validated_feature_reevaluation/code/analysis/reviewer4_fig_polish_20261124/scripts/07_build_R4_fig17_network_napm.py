@@ -267,8 +267,8 @@ for idx, (v, se, pn) in enumerate(zip(vals_b1, ses_b1, p_notes)):
                   color=C_TEXT if pn != "n.s." else C_SLATE, fontweight="bold" if pn != "n.s." else "normal")
 axB1.set_xticks(xb1, [lbl for _, lbl, _, _ in SAD_ORDER], rotation=24, ha="right", fontsize=6.8)
 axB1.set_ylim(0, 1.72)
-axB1.set_ylabel(r"Segregation ($\log_2$)")
-axB1.set_title("Axial segregation\n(Ext. Data Fig. 6e)", loc="left", pad=4, fontsize=8.1, fontweight="bold", color=C_TEXT)
+axB1.set_ylabel(r"Separation ($\log_2$)")
+axB1.set_title("ori–ter separation\n(Ext. Data Fig. 6e)", loc="left", pad=4, fontsize=8.1, fontweight="bold", color=C_TEXT)
 clean_spines(axB1)
 
 # ---- Row 1, Panel B2: Saddle similarity to WT (Extended Data Fig. 6f) ----

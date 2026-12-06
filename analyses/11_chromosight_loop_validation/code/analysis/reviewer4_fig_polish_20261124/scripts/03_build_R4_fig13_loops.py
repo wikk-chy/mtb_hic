@@ -225,13 +225,16 @@ for m in rep_mats:
     rep_center.append(center_pixel(apa_on_dense(m, e_map, cs_apa)))
     rep_center_rand.append(center_pixel(apa_on_dense(m, e_map, rand_bp_bins)))
 
-# ==================== Build clean, TrueType-editable 3x4 figure ====================
+# ==================== Build clean, TrueType-editable 11-panel figure (4+4+3) ====================
 fig = plt.figure(figsize=(10.6, 8.6))
-gs = gridspec.GridSpec(
-    3, 4, figure=fig,
-    hspace=0.48, wspace=0.42,
+outer = gridspec.GridSpec(
+    3, 1, figure=fig,
+    hspace=0.48,
     left=0.065, right=0.965, top=0.935, bottom=0.068,
 )
+gs_r1 = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=outer[0], wspace=0.42)
+gs_r2 = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=outer[1], wspace=0.42)
+gs_r3 = gridspec.GridSpecFromSubplotSpec(1, 3, subplot_spec=outer[2], wspace=0.34)
 
 best = cs_apa.dropna(subset=["oe"]).sort_values("oe", ascending=False).iloc[0]
 bmid1, bmid2 = int(best.mid1), int(best.mid2)
@@ -248,7 +251,7 @@ def clean_spines(ax):
 
 
 # Row 1: A-D
-axA = fig.add_subplot(gs[0, 0])
+axA = fig.add_subplot(gs_r1[0, 0])
 axA.imshow(mat_wt, cmap=cmap_hic, vmin=0, vmax=np.nanpercentile(mat_wt, 99), interpolation="nearest")
 axA.scatter(cs.bin2, cs.bin1, s=16, facecolor="none", edgecolor=C_WT, lw=0.9,
             label="Chromosight loops", alpha=0.95)
@@ -260,7 +263,7 @@ axA.set_ylabel("Genomic position (Mb)")
 axA.legend(loc="upper right", framealpha=0.92, edgecolor="#DDDDDD", fontsize=6.1, handletextpad=0.3)
 axA.set_title("Loop positions on WT map", loc="left", pad=6, fontweight="bold", color=C_TEXT)
 
-axB = fig.add_subplot(gs[0, 1])
+axB = fig.add_subplot(gs_r1[0, 1])
 bins_hist = np.arange(0, 1050, 50)
 axB.hist(cs.dist_kb, bins=bins_hist, density=True, alpha=0.80, color=C_WT,
          edgecolor="white", lw=0.4, label="Chromosight loops")
@@ -277,7 +280,7 @@ clean_spines(axB)
 reg_lo, reg_hi = 1400000, 2900000
 rb1, rb2 = reg_lo // BINSIZE, reg_hi // BINSIZE
 sub_reg = oe_wt[rb1:rb2, rb1:rb2]
-axC = fig.add_subplot(gs[0, 2])
+axC = fig.add_subplot(gs_r1[0, 2])
 vmax_reg = max(1.5, np.nanpercentile(sub_reg, 98))
 imC = axC.imshow(sub_reg, cmap=cmap_oe, vmin=0.5, vmax=vmax_reg, interpolation="nearest")
 ga1 = (bmid1 - reg_lo) / (reg_hi - reg_lo) * sub_reg.shape[0]
@@ -302,7 +305,7 @@ cbC = plt.colorbar(imC, ax=axC, fraction=0.048, pad=0.04)
 cbC.set_label("O/E", fontsize=6.6)
 cbC.ax.tick_params(labelsize=6.2)
 
-axD = fig.add_subplot(gs[0, 3])
+axD = fig.add_subplot(gs_r1[0, 3])
 imD = axD.imshow(sub, cmap=cmap_oe, vmin=1, vmax=vmax5, interpolation="nearest")
 cx_d, cy_d = sub.shape[1] // 2, sub.shape[0] // 2
 axD.add_patch(Circle((cx_d, cy_d), radius=2.1, fill=False, edgecolor="black", lw=1.3))
@@ -332,7 +335,7 @@ apa_panels = [
 ]
 ax_apa = []
 for i, (m, letter, title) in enumerate(apa_panels):
-    ax = fig.add_subplot(gs[1, i])
+    ax = fig.add_subplot(gs_r2[0, i])
     ax_apa.append(ax)
     im = ax.imshow(m, cmap=cmap_hic, vmin=0.9, vmax=vmax_apa, interpolation="nearest")
     c = m.shape[0] // 2
@@ -347,8 +350,8 @@ for i, (m, letter, title) in enumerate(apa_panels):
     cb.set_label("agg. O/E", fontsize=6.5)
     cb.ax.tick_params(labelsize=6.1)
 
-# Row 3: Statistics (I-L)
-axI = fig.add_subplot(gs[2, 0])
+# Row 3: Statistics (I-K, spacious 3-column layout)
+axI = fig.add_subplot(gs_r3[0, 0])
 xp = np.arange(len(rep_names))
 w = 0.36
 axI.bar(xp - w / 2, rep_center, w, color=C_WT, edgecolor="black", lw=0.5, label="Loops")
@@ -357,55 +360,42 @@ axI.axhline(1.0, color="#444444", ls=":", lw=0.75)
 axI.set_xticks(xp, rep_names)
 axI.set_ylim(0, 2.22)
 axI.set_ylabel("APA centre O/E")
-axI.legend(frameon=False, loc="upper center", ncol=2, columnspacing=0.9, handletextpad=0.35, fontsize=6.4)
+axI.legend(frameon=False, loc="upper center", ncol=2, columnspacing=0.9, handletextpad=0.35, fontsize=6.6)
 axI.set_title("Per-replicate APA (4 WT reps)\n1.62–1.69 vs random 1.01–1.13", loc="left", pad=6, fontweight="bold", color=C_TEXT)
 clean_spines(axI)
 
-axJ = fig.add_subplot(gs[2, 1])
+axJ = fig.add_subplot(gs_r3[0, 1])
 xp = np.arange(len(fdr_df))
 axJ.bar(xp - 0.19, fdr_df.frac_real, 0.38, color=C_WT, edgecolor="black", lw=0.5, label="Loops")
 axJ.bar(xp + 0.19, fdr_df.frac_null, 0.38, color=C_RAND, edgecolor="black", lw=0.5, label="Shifted null (1,000×)")
 axJ.set_xticks(xp, [f"O/E>{t}" for t in fdr_df.threshold])
 axJ.set_ylim(0, 0.88)
 axJ.set_ylabel("Fraction of positions")
-axJ.legend(frameon=False, loc="upper right", fontsize=6.1)
+axJ.legend(frameon=False, loc="upper right", fontsize=6.5)
 fdr_strs = [f"@{t}: {f:.3f}" if f < 0.1 else f"@{t}: {f:.2f}" for t, f in zip(fdr_df.threshold, fdr_df.fdr)]
 axJ.set_title("Single-pixel FDR upper bound\n" + "; ".join(fdr_strs),
               loc="left", pad=6, fontweight="bold", color=C_TEXT)
 clean_spines(axJ)
 
-axK = fig.add_subplot(gs[2, 2])
-axK.scatter(cs_apa.oe[okp], cs_apa.oe_ko[okp], s=20, color=C_WT, alpha=0.85, edgecolor="black", lw=0.3)
-lim = max(cs_apa.oe[okp].max(), cs_apa.oe_ko[okp].max()) * 1.12
-axK.plot([0, lim], [0, lim], "--", color="#777777", lw=0.85)
-axK.axhline(1.0, color="#CCCCCC", lw=0.6)
-axK.axvline(1.0, color="#CCCCCC", lw=0.6)
-axK.set_xlabel("Anchor O/E in WT")
-axK.set_ylabel("Anchor O/E in napM-KO")
-axK.set_xlim(0, lim)
-axK.set_ylim(0, lim)
-axK.set_title(f"napM-KO attenuation\nWilcoxon P = {w_p:.1e}", loc="left", pad=6, fontweight="bold", color=C_TEXT)
+axK = fig.add_subplot(gs_r3[0, 2])
+bins_oe = np.arange(0.5, 3.35, 0.15)
+axK.hist(real_oe, bins=bins_oe, density=True, alpha=0.72, color=C_WT, edgecolor="white", lw=0.3,
+         label="WT loops")
+axK.hist(shift_oe, bins=bins_oe, density=True, alpha=0.62, color=C_RAND, edgecolor="white", lw=0.3,
+         label="Shifted null (1,000×)")
+axK.axvline(1.0, color="#333333", ls="--", lw=0.8)
+axK.set_ylim(0, axK.get_ylim()[1] * 1.24)
+axK.set_xlabel("Anchor-pixel O/E (WT)")
+axK.set_ylabel("Density")
+axK.legend(frameon=False, loc="upper right", fontsize=6.5)
+axK.set_title(f"Enrichment vs shifted null\nMann–Whitney P = {u_p:.1e}", loc="left", pad=6, fontweight="bold", color=C_TEXT)
 clean_spines(axK)
 
-axL = fig.add_subplot(gs[2, 3])
-bins_oe = np.arange(0.5, 3.35, 0.15)
-axL.hist(real_oe, bins=bins_oe, density=True, alpha=0.72, color=C_WT, edgecolor="white", lw=0.3,
-         label="WT loops")
-axL.hist(shift_oe, bins=bins_oe, density=True, alpha=0.62, color=C_RAND, edgecolor="white", lw=0.3,
-         label="Shifted null (1,000×)")
-axL.axvline(1.0, color="#333333", ls="--", lw=0.8)
-axL.set_ylim(0, axL.get_ylim()[1] * 1.24)
-axL.set_xlabel("Anchor-pixel O/E (WT)")
-axL.set_ylabel("Density")
-axL.legend(frameon=False, loc="upper right", fontsize=6.0)
-axL.set_title(f"Enrichment vs shifted null\nMann–Whitney P = {u_p:.1e}", loc="left", pad=6, fontweight="bold", color=C_TEXT)
-clean_spines(axL)
-
-# Aligned figure-level panel letters A-L
+# Aligned figure-level panel letters A-K
 row_axes = [
     [(axA, "A"), (axB, "B"), (axC, "C"), (axD, "D")],
     [(ax_apa[0], "E"), (ax_apa[1], "F"), (ax_apa[2], "G"), (ax_apa[3], "H")],
-    [(axI, "I"), (axJ, "J"), (axK, "K"), (axL, "L")],
+    [(axI, "I"), (axJ, "J"), (axK, "K")],
 ]
 for row in row_axes:
     for col_i, (ax, ltr) in enumerate(row):
