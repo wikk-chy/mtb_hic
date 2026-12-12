@@ -1,5 +1,5 @@
 analysis_id,module_path,title,code_files,data_files,result_files,methods
-Analysis 01,analyses/01_napm_insulation_loop_integration,"High-resolution 1-kb/5-kb insulation, NapM occupancy, chromatin-loop anchor enrichment, and transcriptional decoupling",8,11,2,methods/Methods_Overview.md
+Analysis 01,analyses/01_napm_insulation_loop_integration,"High-resolution 1-kb/5-kb insulation, NapM occupancy, chromatin-loop anchor enrichment, and transcriptional decoupling",9,11,2,methods/Methods_Overview.md
 Analysis 02,analyses/02_wt_hic_reproducibility,Wild-type Hi-C biological replicate reproducibility and P(s) decay analysis,2,0,3,methods/Methods_Overview.md
 Analysis 03,analyses/03_napm_network_enrichment,Multi-layer network enrichment across DNA-binding proteins,3,0,6,methods/Methods_Overview.md
 Analysis 04,analyses/04_napm_ko_go_kegg_enrichment,GO and KEGG pathway enrichment of napM-KO differentially expressed genes,2,4,8,methods/Methods_Overview.md

@@ -3,7 +3,7 @@
     "analysis_id": "Analysis 01",
     "module_path": "analyses/01_napm_insulation_loop_integration",
     "title": "High-resolution 1-kb/5-kb insulation, NapM occupancy, chromatin-loop anchor enrichment, and transcriptional decoupling",
-    "code_files": 8,
+    "code_files": 9,
     "data_files": 11,
     "result_files": 2,
     "methods": "methods/Methods_Overview.md"
