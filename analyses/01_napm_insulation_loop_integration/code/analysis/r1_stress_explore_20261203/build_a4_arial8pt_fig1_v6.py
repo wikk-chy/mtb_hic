@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """
-Build finalized 8-panel (A–H) Response Fig. 1 (v5) at exact A4 width (8.27 in = 210 mm),
-strict Arial >= 8.0 pt, zero boxed headers, with 4-contrast Panel F (Scheme A):
+Build revised 7-panel (A–G) Response Fig. 1 (v6) at exact A4 width (8.27 in = 210 mm),
+strict Arial >= 8.0 pt, zero boxed headers, balanced 4-row layout:
 
-  Panel F (Direction within changed 1-kb bins, |Δins| > 0.25):
-    1. KO vs WT      : Bound 69.3% (169) vs Unbound 61.6% (929) -> OR = 1.41, P = 0.022*
-    2. WT-H vs WT    : Bound 71.4% (50)  vs Unbound 70.8% (340) -> P = 1.00 (ns)
-    3. KO-H vs WT    : Bound 74.7% (74)  vs Unbound 62.8% (411) -> OR = 1.75, P = 0.024*
-    4. KO-H vs WT-H  : Bound 66.7% (18)  vs Unbound 24.3% (45)  -> OR = 6.22, P = 2.2e-5***
+  Row 1: A (Circos + Track Key) | B (B1 Loop-anchor binding + B2 Loop loss in napM-KO)
+  Row 2: C (C1 WT & C2 napM-KO 1-kb insulation mean ± 95% CI)
+       | D (Direction within changed 1-kb bins — 3 contrasts: KO vs WT, WT-H vs WT, KO-H vs WT)
+  Row 3: E (E1 rnhB Bound & E2 accD6 Unbound — WT-H vs WT 2-kb O/E split-square maps)
+       | F (F1 zmp1 & F2 PE_PGRS10 — KO-H vs WT weakened Bound 2-kb O/E split-square maps)
+  Row 4: G (G1 ΔRNA vs Δins 5-kb scatter | G2 DEGs vs Non-DEGs 1-kb bar chart)
+
+Revisions from v5:
+  - Removed old Panel D (KO vs WT Bound 2.25x bar chart).
+  - Removed KO-H vs WT-H row from directional stacked-bar panel (now 3-contrast Panel D).
+  - Re-lettered cleanly A–G and rebalanced into a symmetrical, collision-free 4-row grid.
 """
 
 import os
@@ -43,6 +49,7 @@ for _, r in pk.iterrows():
     for b in range(int(r["start"]) // 5000, int(r["end"]) // 5000 + 1):
         b_bins5_ov.add(b)
 
+
 def compute_oe(M, max_d=40):
     n = M.shape[0]
     OE = np.full_like(M, np.nan)
@@ -55,6 +62,7 @@ def compute_oe(M, max_d=40):
             j = (i + d) % n
             OE[i, j] = OE[j, i] = M[i, j] / e
     return OE
+
 
 def ice_balance(M_raw, n_iter=60):
     M = M_raw.astype(float).copy()
@@ -74,6 +82,7 @@ def ice_balance(M_raw, n_iter=60):
     B[~good, :] = np.nan; B[:, ~good] = np.nan
     return B
 
+
 def load_2kb_uniform_ice(fn):
     c = cooler.Cooler(f"{ROOT}/hic_review/review_data/cool_file/{fn}::/resolutions/1000")
     M1 = c.matrix(balance=False, sparse=False)[:].astype(float)
@@ -84,6 +93,7 @@ def load_2kb_uniform_ice(fn):
     gm2 = np.nanmean(sc2)
     return M2 / gm2, np.log2(sc2 / gm2), compute_oe(M2, max_d=36)
 
+
 def load_5kb_bal_norm(fn):
     c = cooler.Cooler(f"{ROOT}/hic_review/review_data/cool_file/{fn}::/resolutions/5000")
     M = c.matrix(balance=True, sparse=False)[:].astype(float)
@@ -93,10 +103,11 @@ def load_5kb_bal_norm(fn):
     gm = np.nanmean(sc)
     return M / gm, np.log2(sc / gm), compute_oe(M, max_d=36)
 
+
 M2_WT,  ins2_WT,  OE2_WT  = load_2kb_uniform_ice("wt_5k.cool")
-M2_KO,  ins2_KO,  OE2_KO  = load_2kb_uniform_ice("napm_ko_5k.cool")
-M5_WTH, ins5_WTH, OE5_WTH = load_5kb_bal_norm("hypoxia_5k.mcool")
-M5_KOH, ins5_KOH, OE5_KOH = load_5kb_bal_norm("napmhypoxia_5k.mcool")
+M2_WH,  ins2_WH,  OE2_WH  = load_2kb_uniform_ice("hypoxia_5k.mcool")
+M2_KOH, ins2_KOH, OE2_KOH = load_2kb_uniform_ice("napmhypoxia_5k.mcool")
+
 
 def get_1kb_stats(c1, c0, tau=0.25):
     d = (tr1k[f"ins10_{c1}"] - tr1k[f"ins10_{c0}"]).values
@@ -107,31 +118,23 @@ def get_1kb_stats(c1, c0, tau=0.25):
     wu, su = int(((d > tau) & vu).sum()), int(((d < -tau) & vu).sum())
     cb, cu = wb + sb, wu + su
     or_dir, p_dir = stats.fisher_exact([[wb, sb], [wu, su]])
-    out = dict(
+    return dict(
         nb=nb_v, nu=nu_v, bg_b=100*bg_b, bg_u=100*bg_u,
         wb=wb, sb=sb, cb=cb, wu=wu, su=su, cu=cu,
         pw_b=100*wb/cb, ps_b=100*sb/cb, pw_u=100*wu/cu, ps_u=100*su/cu,
         or_dir=or_dir, p_dir=p_dir,
     )
-    for key, msk in [("weak", d > tau), ("str", d < -tau)]:
-        c_b, c_u = int((msk & vb).sum()), int((msk & vu).sum())
-        ct = c_b + c_u
-        orv, fp = stats.fisher_exact([[c_b, nb_v - c_b], [c_u, nu_v - c_u]])
-        out[key] = dict(cb=c_b, cu=c_u, ct=ct, pb=100*c_b/nb_v, pu=100*c_u/nu_v,
-                        sh_b=100*c_b/ct if ct else 0.0, sh_u=100*c_u/ct if ct else 0.0,
-                        fe_b=(c_b/ct)/bg_b if ct else 0.0, fe_u=(c_u/ct)/bg_u if ct else 0.0,
-                        orv=orv, fp=fp)
-    return out
+
 
 st_ko  = get_1kb_stats("KO", "WT", 0.25)
 st_wh  = get_1kb_stats("WT_hyp", "WT", 0.25)
 st_kwt = get_1kb_stats("KO_hyp", "WT", 0.25)
-st_kh  = get_1kb_stats("KO_hyp", "WT_hyp", 0.25)
 
 wt1_b = tr1k.loc[bm1, "ins10_WT"].dropna().values
 wt1_u = tr1k.loc[~bm1, "ins10_WT"].dropna().values
 ko1_b = tr1k.loc[bm1, "ins10_KO"].dropna().values
 ko1_u = tr1k.loc[~bm1, "ins10_KO"].dropna().values
+
 
 def mean_ci95(arr):
     m = float(np.mean(arr))
@@ -139,14 +142,15 @@ def mean_ci95(arr):
     ci = float(stats.t.ppf(0.975, df=len(arr) - 1) * se)
     return m, ci
 
+
 genes["bin1k"] = np.clip((genes["tss"].values // 1000).astype(int), 0, nb1 - 1)
 gmap = genes.set_index("gene_id")["bin1k"].to_dict()
 deg_stats = []
 for lbl, dfn, c1, c0 in [
-    ("KO", "KOvsWT_supo_DEG_limma.csv", "KO", "WT"),
-    ("WT-H", "hypoxiaWTvsWT_supo_DEG_limma.csv", "WT_hyp", "WT"),
-    ("Lat", "LatentvsWT_supo_DEG_limma.csv", "WT_lat", "WT"),
-    ("KO-H", "hypoxia_KOvsWT_supo_DEG_limma.csv", "KO_hyp", "WT_hyp"),
+    ("KO",   "KOvsWT_supo_DEG_limma.csv",           "KO",     "WT"),
+    ("WT-H", "hypoxiaWTvsWT_supo_DEG_limma.csv",    "WT_hyp", "WT"),
+    ("Lat",  "LatentvsWT_supo_DEG_limma.csv",       "WT_lat", "WT"),
+    ("KO-H", "hypoxia_KOvsWT_supo_DEG_limma.csv",   "KO_hyp", "WT_hyp"),
 ]:
     ddf = pd.read_csv(f"{ROOT}/hic_review/review_data/rnaseq/{dfn}")
     ddf["bin1k"] = ddf["Unnamed: 0"].map(gmap)
@@ -194,12 +198,10 @@ C_BOUND   = "#3E4C80"
 C_BOUND2  = "#98A2C6"
 C_UNBND   = "#CDD5DF"
 C_UNBND_D = "#64748B"
-C_MIDGREY = "#9AA7B8"
 C_NULL    = "#E0E6EE"
 C_DEG     = "#C46A52"
 C_NONDEG  = "#8EA0B5"
 C_SIG     = "#B5382E"
-C_DEPL    = "#2C6B9E"
 C_WEAK    = "#C45B4D"
 C_STR     = "#5A87AD"
 
@@ -219,6 +221,7 @@ div_diff = LinearSegmentedColormap.from_list(
 )
 div_diff.set_bad((0.0, 0.0, 0.0, 0.0))
 
+
 def style_ax(ax, grid_axis="y"):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -228,6 +231,7 @@ def style_ax(ax, grid_axis="y"):
         ax.xaxis.grid(True, color="#EDF1F7", lw=0.6, ls="-", zorder=0)
     ax.set_axisbelow(True)
     ax.tick_params(axis="both", length=2.4, width=0.62, labelsize=8.0)
+
 
 # ---------- Panel A: Spacious Circos + Dedicated Track Key ----------
 def draw_multicircle_A(ax_circ, ax_key):
@@ -328,6 +332,7 @@ def draw_multicircle_A(ax_circ, ax_key):
     ax_key.plot([0.02, 0.14], [0.02, 0.02], color="#94A3B8", lw=1.2)
     ax_key.text(0.18, 0.02, "Unbound (24)", ha="left", va="center", fontsize=8.0, color="#475569")
 
+
 # ---------- Hybrid Split-Square Locus Renderer ----------
 def draw_split_locus_a4(fig, spec, sp, show_ylabel=False, show_callouts=False, show_cbar=False):
     res_kb = sp["res_kb"]
@@ -341,7 +346,7 @@ def draw_split_locus_a4(fig, spec, sp, show_ylabel=False, show_callouts=False, s
     n_sub = e - s
     x_curve = (np.arange(s, e) + 1) * res_kb
 
-    gs_c = spec.subgridspec(4, 1, height_ratios=[2.02, 0.24, 0.72, 0.44], hspace=0.08)
+    gs_c = spec.subgridspec(4, 1, height_ratios=[2.02, 0.24, 0.72, 0.44], hspace=0.11)
     ax_sq = fig.add_subplot(gs_c[0])
     ax_in = fig.add_subplot(gs_c[2], sharex=ax_sq)
     ax_ch = fig.add_subplot(gs_c[3], sharex=ax_sq)
@@ -363,7 +368,7 @@ def draw_split_locus_a4(fig, spec, sp, show_ylabel=False, show_callouts=False, s
     ax_sq.set_aspect("equal", adjustable="box")
     ax_sq.plot([x0, x1], [x0, x1], color="#1E293B", lw=0.75, ls="--")
 
-    c1_box, c2_box = sp["c1_box"], sp["c2_box"]
+    c1_box = sp["c1_box"]
     ax_sq.add_patch(Rectangle((bd_kb, bd_kb - wb_kb), wb_kb, wb_kb, fill=False, ec=c1_box, lw=1.45, ls="--", zorder=5))
     ax_sq.add_patch(Rectangle((bd_kb - wb_kb, bd_kb), wb_kb, wb_kb, fill=False, ec="#0F172A", lw=1.45, ls="--", zorder=5))
 
@@ -373,7 +378,7 @@ def draw_split_locus_a4(fig, spec, sp, show_ylabel=False, show_callouts=False, s
                color="#A62020", bbox=dict(fc="white", ec="none", alpha=0.88, pad=0.7))
     if show_callouts:
         ax_sq.annotate("WT box", xy=(bd_kb + wb_kb * 0.55, bd_kb - wb_kb * 0.45),
-                       xytext=(bd_kb + wb_kb * 1.15, bd_kb - wb_kb * 1.45),
+                       xytext=(bd_kb + wb_kb * 1.12, bd_kb - wb_kb * 1.45),
                        ha="left", va="center", fontsize=8.0, fontweight="bold", color=c1_box,
                        arrowprops=dict(arrowstyle="->", color=c1_box, lw=0.85),
                        bbox=dict(fc="white", ec="none", alpha=0.86, pad=0.4), zorder=7)
@@ -390,16 +395,16 @@ def draw_split_locus_a4(fig, spec, sp, show_ylabel=False, show_callouts=False, s
     if show_ylabel:
         ax_sq.set_ylabel("Hi-C (kb)", fontsize=8.0, labelpad=2)
     if show_cbar:
-        cax1 = ax_sq.inset_axes([1.05, 0.54, 0.062, 0.32])
+        cax1 = ax_sq.inset_axes([1.05, 0.56, 0.065, 0.30])
         cb1 = fig.colorbar(im_hi, cax=cax1)
         cb1.set_ticks([vmin_hi, vmax_hi]); cb1.set_ticklabels([sp["hi_t0"], sp["hi_t1"]])
         cb1.ax.tick_params(labelsize=8.0, length=1.6, pad=1.4)
-        cb1.ax.set_title("Hi-C", fontsize=8.0, pad=4.0, loc="left", color="#334155")
-        cax2 = ax_sq.inset_axes([1.05, 0.03, 0.062, 0.32])
+        cb1.ax.set_title("Hi-C", fontsize=8.0, pad=5.0, loc="left", color="#334155")
+        cax2 = ax_sq.inset_axes([1.05, 0.03, 0.065, 0.30])
         cb2 = fig.colorbar(im_df, cax=cax2)
         cb2.set_ticks([-vdiff, vdiff]); cb2.set_ticklabels([f"−{vdiff:g}", f"+{vdiff:g}"])
         cb2.ax.tick_params(labelsize=8.0, length=1.6, pad=1.4)
-        cb2.ax.set_title("O/E FC", fontsize=8.0, pad=4.0, loc="left", color="#A62020")
+        cb2.ax.set_title("O/E FC", fontsize=8.0, pad=5.5, loc="left", color="#A62020")
 
     ax_in.axhline(0, color="#CBD5E1", lw=0.45)
     ax_in.axvspan(bd_kb - hl_half, bd_kb + hl_half, color=sp["hl_col"], alpha=0.14, lw=0)
@@ -409,11 +414,12 @@ def draw_split_locus_a4(fig, spec, sp, show_ylabel=False, show_callouts=False, s
         seg = arr_i[s:e]
         ax_in.plot(x_curve, seg, color=col_i, ls=ls_i, lw=lw_i, label=lbl_c)
         fin = seg[np.isfinite(seg)]
-        if len(fin): ymin_i = min(ymin_i, float(fin.min())); ymax_i = max(ymax_i, float(fin.max()))
+        if len(fin):
+            ymin_i = min(ymin_i, float(fin.min())); ymax_i = max(ymax_i, float(fin.max()))
     if sp["show_arrow"]:
         ax_in.annotate("", xy=(bd_kb, sp["ins_curves"][-1][1][idx]), xytext=(bd_kb, sp["ins_curves"][-2][1][idx]),
                        arrowprops=dict(arrowstyle="-|>", mutation_scale=6.5, color=C_SIG, lw=1.05), zorder=6)
-    ax_in.set_ylim(ymin_i - 0.30, ymax_i + 0.42)
+    ax_in.set_ylim(ymin_i - 0.36, ymax_i + 0.44)
     ax_in.set_yticks(sp["ins_yticks"])
     ax_in.tick_params(axis="y", labelsize=8.0, length=2.0)
     ax_in.spines["top"].set_visible(False); ax_in.spines["right"].set_visible(False)
@@ -427,27 +433,29 @@ def draw_split_locus_a4(fig, spec, sp, show_ylabel=False, show_callouts=False, s
     ax_ch.axvline(bd_kb, color=sp["hl_col"], ls=":", lw=0.8)
     if len(pk_sub) > 0:
         ax_ch.vlines(pk_sub["center"].values / 1000.0, 0, pk_sub["score"].values, color=C_BOUND, lw=1.15, alpha=0.92)
-    ax_ch.set_ylim(0, 1.15); ax_ch.set_yticks([0, 1]); ax_ch.set_xticks(ticks_kb)
+    ax_ch.set_ylim(0, 1.24); ax_ch.set_yticks([0, 1]); ax_ch.set_xticks(ticks_kb)
     ax_ch.tick_params(axis="both", labelsize=8.0, length=2.0)
     ax_ch.set_xlabel("Coord. (kb)", fontsize=8.0, labelpad=1.5)
     ax_ch.spines["top"].set_visible(False); ax_ch.spines["right"].set_visible(False)
-    if show_ylabel: ax_ch.set_ylabel("ChIP", fontsize=8.0, labelpad=2)
+    if show_ylabel:
+        ax_ch.set_ylabel("ChIP", fontsize=8.0, labelpad=2)
 
     plt.setp(ax_sq.get_xticklabels(), visible=False); ax_sq.tick_params(axis="x", length=0)
     plt.setp(ax_in.get_xticklabels(), visible=False); ax_in.tick_params(axis="x", length=0)
     return (ax_sq, ax_in, ax_ch)
 
+
 # ===========================================================================
-# EXACT A4 WIDTH (8.27 in = 210 mm), COMPACT HEIGHT (11.85 in)
+# EXACT A4 WIDTH (8.27 in), BALANCED 4-ROW HEIGHT (10.55 in)
 # ===========================================================================
-fig = plt.figure(figsize=(8.27, 11.85), dpi=300)
+fig = plt.figure(figsize=(8.27, 10.55), dpi=300)
 
 # ---------------- ROW 1: Panel A (Circos + Key) | Panel B (Loops: B1 & B2) ----------------
-axA_circ = fig.add_axes([0.012, 0.706, 0.394, 0.278])
-axA_key  = fig.add_axes([0.412, 0.720, 0.175, 0.252])
+axA_circ = fig.add_axes([0.012, 0.700, 0.392, 0.285])
+axA_key  = fig.add_axes([0.410, 0.715, 0.178, 0.258])
 draw_multicircle_A(axA_circ, axA_key)
 
-gs_B = fig.add_gridspec(2, 1, left=0.665, right=0.978, bottom=0.724, top=0.964,
+gs_B = fig.add_gridspec(2, 1, left=0.665, right=0.978, bottom=0.718, top=0.962,
                         height_ratios=[1.15, 0.95], hspace=0.52)
 
 axB1 = fig.add_subplot(gs_B[0])
@@ -476,8 +484,9 @@ axB2.set_xlabel("WT loops lost in KO (%)", fontsize=8.0, labelpad=1.5)
 axB2.set_title("B2  Loop loss in napM-KO", fontsize=8.5, fontweight="bold", loc="left", pad=4)
 style_ax(axB2, grid_axis="x")
 
-# ---------------- ROW 2: Panel C (C1 WT & C2 KO) | Panel D (KO vs WT Bound rates) ----------------
-yR2_bot, yR2_h = 0.534, 0.130
+# ---------------- ROW 2: Panel C (C1 WT & C2 napM-KO) | Panel D (3-contrast directional shifts) ----------------
+yR2_bot, yR2_h = 0.495, 0.162
+
 
 def draw_mean_ci_panel(ax, arr_b, arr_u, title, c_bound_panel, ylim, yticks, p_txt, sig=False, show_ylabel=False, show_zero=False):
     mb, cib = mean_ci95(arr_b)
@@ -511,167 +520,137 @@ def draw_mean_ci_panel(ax, arr_b, arr_u, title, c_bound_panel, ylim, yticks, p_t
         ax.set_ylabel("1-kb insulation\n(mean ± 95% CI)", fontsize=8.0, labelpad=2)
     style_ax(ax)
 
-axC1 = fig.add_axes([0.076, yR2_bot, 0.165, yR2_h])
-axC2 = fig.add_axes([0.296, yR2_bot, 0.165, yR2_h])
+
+axC1 = fig.add_axes([0.082, yR2_bot, 0.146, yR2_h])
+axC2 = fig.add_axes([0.268, yR2_bot, 0.146, yR2_h])
 draw_mean_ci_panel(axC1, wt1_b, wt1_u, "C1  WT", C_WT, ylim=(-0.228, -0.018),
                    yticks=[-0.20, -0.15, -0.10, -0.05], p_txt="P=0.82 (ns)", sig=False, show_ylabel=True, show_zero=False)
 draw_mean_ci_panel(axC2, ko1_b, ko1_u, "C2  napM-KO", C_KO, ylim=(-0.125, +0.085),
                    yticks=[-0.10, -0.05, 0.00, 0.05], p_txt="P=0.011*", sig=True, show_ylabel=False, show_zero=True)
 
-axD = fig.add_axes([0.610, yR2_bot, 0.368, yR2_h])
-yD = np.array([1, 0])
-pb_vals = [st_ko["weak"]["pb"], st_ko["str"]["pb"]]
-pu_vals = [st_ko["weak"]["pu"], st_ko["str"]["pu"]]
-axD.barh(yD, pb_vals, height=0.50, color=[C_BOUND, C_BOUND2], edgecolor="none", zorder=3)
-for idx_b, (yv, bv, uv, pv) in enumerate(zip(yD, pb_vals, pu_vals, [st_ko["weak"]["fp"], st_ko["str"]["fp"]])):
-    axD.vlines(uv, yv - 0.34, yv + 0.34, color="#334155", lw=1.4, ls="--", zorder=5,
-               label="Unbound rate" if idx_b == 0 else None)
-    if idx_b == 0:
-        axD.text(bv + 1.1, yv, f"{bv:.1f}% (unb. {uv:.1f}%, P={pv:.3f}*)", ha="left", va="center",
-                 fontsize=8.0, fontweight="bold", color=C_SIG)
-    else:
-        axD.text(uv + 1.1, yv, f"{bv:.1f}% (unb. {uv:.1f}%, ns)", ha="left", va="center",
-                 fontsize=8.0, color="#475569")
-axD.set_yticks(yD); axD.set_yticklabels(["Weakened\n(Δins > +0.25)", "Strengthened\n(Δins < −0.25)"], fontsize=8.0)
-axD.set_xlim(0, 66); axD.set_ylim(-0.78, 1.56); axD.set_xticks([0, 20, 40, 60])
-axD.set_xlabel("NapM-bound 1-kb bins (%)", fontsize=8.0, labelpad=1.5)
-axD.set_title(r"KO vs WT: Bound (2.25$\times$, $P=1.7\times10^{-9}$)", fontsize=8.5, fontweight="bold", loc="left", pad=4)
-axD.legend(frameon=False, fontsize=8.0, loc="lower right", bbox_to_anchor=(1.02, -0.04), handlelength=1.0)
-style_ax(axD, grid_axis="x")
-
-# ---------------- ROWS 3–4: Panel E | Panel F (4 contrasts = 8 bars!)  &  Panel G | Panel H ----------------
-gs_bot = fig.add_gridspec(2, 1, height_ratios=[2.98, 2.62], hspace=0.26,
-                          left=0.075, right=0.978, top=0.478, bottom=0.035)
-
-# ROW 3: Panel E (Baseline 2-kb split-squares) | Panel F (4-contrast stacked direction bars!)
-gsR3 = gs_bot[0].subgridspec(1, 2, width_ratios=[0.88, 1.24], wspace=0.42)
-gsE = gsR3[0].subgridspec(1, 2, wspace=0.22)
-
-baseline_contrast_loci = [
-    dict(title="E1  zmp1 (Bound, 2.65×)", idx=117, res_kb=2.0,
-         M1=M2_WT, OE1=OE2_WT, OE2=OE2_KO, l1="WT", l2="KO/WT",
-         c1_box=C_WT_D, c2_box=C_KO_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.8,
-         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("KO", ins2_KO, C_KO, "-", 1.2)],
-         ins_yticks=[-2, -1, 0], hl_col=C_BOUND, show_arrow=True),
-    dict(title="E2  irtA (Unbound, 1.00×)", idx=756, res_kb=2.0,
-         M1=M2_WT, OE1=OE2_WT, OE2=OE2_KO, l1="WT", l2="KO/WT",
-         c1_box=C_WT_D, c2_box=C_KO_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.8,
-         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("KO", ins2_KO, C_KO, "--", 1.2)],
-         ins_yticks=[-2, -1, 0], hl_col="#64748B", show_arrow=False),
-]
-sq_axes_triples = []
-for ci, sp in enumerate(baseline_contrast_loci):
-    trp = draw_split_locus_a4(fig, gsE[ci], sp, show_ylabel=(ci == 0), show_callouts=(ci == 0), show_cbar=(ci == 1))
-    sq_axes_triples.append(trp)
-
-# Panel F: 4 contrasts (8 bars): KO vs WT | WT-H vs WT | KO-H vs WT | KO-H vs WT-H
-axF = fig.add_subplot(gsR3[1])
-yF = np.array([7.95, 7.05, 5.70, 4.80, 3.45, 2.55, 1.20, 0.30])
-pairs_st = [st_ko, st_wh, st_kwt, st_kh]
+# Panel D: 3 contrasts ONLY (KO vs WT | WT-H vs WT | KO-H vs WT)
+axD = fig.add_axes([0.528, yR2_bot, 0.450, yR2_h])
+yD = np.array([5.55, 4.65, 3.30, 2.40, 1.05, 0.15])
+pairs_st = [st_ko, st_wh, st_kwt]
 weak_pcts = [v for s in pairs_st for v in (s["pw_b"], s["pw_u"])]
 str_pcts  = [v for s in pairs_st for v in (s["ps_b"], s["ps_u"])]
 w_cnts    = [v for s in pairs_st for v in (s["wb"],   s["wu"])]
 s_cnts    = [v for s in pairs_st for v in (s["sb"],   s["su"])]
-ylbls_F   = [
+ylbls_D   = [
     f"Bound ({st_ko['cb']})",
     f"Unb. ({st_ko['cu']:,})",
     f"Bound ({st_wh['cb']})",
     f"Unb. ({st_wh['cu']})",
     f"Bound ({st_kwt['cb']})",
     f"Unb. ({st_kwt['cu']})",
-    f"Bound ({st_kh['cb']})",
-    f"Unb. ({st_kh['cu']})",
 ]
 
-for yd in [6.375, 4.125, 1.875]:
-    axF.axhline(yd, color="#CBD5E1", ls="--", lw=0.68, zorder=1)
+for yd in [3.975, 1.725]:
+    axD.axhline(yd, color="#CBD5E1", ls="--", lw=0.68, zorder=1)
 
-axF.barh(yF, weak_pcts, height=0.68, color=C_WEAK, edgecolor="none", label="Weakened (Δins > +0.25)", zorder=3)
-axF.barh(yF, str_pcts, left=weak_pcts, height=0.68, color=C_STR, edgecolor="none", label="Strengthened (Δins < −0.25)", zorder=3)
+axD.barh(yD, weak_pcts, height=0.68, color=C_WEAK, edgecolor="none", label="Weakened (Δins > +0.25)", zorder=3)
+axD.barh(yD, str_pcts, left=weak_pcts, height=0.68, color=C_STR, edgecolor="none", label="Strengthened (Δins < −0.25)", zorder=3)
 
-for yv, wp, sp, wc, sc in zip(yF, weak_pcts, str_pcts, w_cnts, s_cnts):
-    axF.text(wp / 2.0, yv, f"{wp:.1f}% ({wc})", ha="center", va="center",
+for yv, wp, sp, wc, sc in zip(yD, weak_pcts, str_pcts, w_cnts, s_cnts):
+    axD.text(wp / 2.0, yv, f"{wp:.1f}% ({wc})", ha="center", va="center",
              fontsize=8.0, fontweight="bold", color="white", zorder=4)
-    axF.text(wp + sp / 2.0, yv, f"{sp:.1f}% ({sc})", ha="center", va="center",
+    axD.text(wp + sp / 2.0, yv, f"{sp:.1f}% ({sc})", ha="center", va="center",
              fontsize=8.0, fontweight="bold", color="white", zorder=4)
 
-# Crisp 2-line statistical brackets on right (x = 102..165)
 brackets = [
-    (7.05, 7.95, "#334155", "bold",   "KO vs WT\n" r"OR=1.41, $P$=0.022*"),
-    (4.80, 5.70, "#64748B", "normal", "WT-H vs WT\n" r"$P$=1.00 (ns)"),
-    (2.55, 3.45, "#8C3B2B", "bold",   "KO-H vs WT\n" r"OR=1.75, $P$=0.024*"),
-    (0.30, 1.20, C_SIG,     "bold",   "KO-H vs WT-H\n" r"OR=6.22, $P=2.2\times10^{-5}$"),
+    (4.65, 5.55, "#334155", "bold",   "KO vs WT (1,753)\n" r"OR=1.41, $P$=0.022*"),
+    (2.40, 3.30, "#64748B", "normal", "WT-H vs WT (550)\n" r"$P$=1.00 (ns)"),
+    (0.15, 1.05, C_SIG,     "bold",   "KO-H vs WT (753)\n" r"OR=1.75, $P$=0.024*"),
 ]
 for y0, y1, col, fw, txt in brackets:
-    axF.plot([102, 105, 105, 102], [y0, y0, y1, y1], color=col, lw=0.95 if col == C_SIG else 0.85)
-    axF.text(107.5, 0.5 * (y0 + y1), txt, ha="left", va="center",
-             fontsize=8.0, fontweight=fw, color=col, linespacing=1.12)
+    axD.plot([102, 105, 105, 102], [y0, y0, y1, y1], color=col, lw=0.95 if col == C_SIG else 0.85)
+    axD.text(107.5, 0.5 * (y0 + y1), txt, ha="left", va="center",
+             fontsize=8.0, fontweight=fw, color=col, linespacing=1.15)
 
-axF.set_yticks(yF); axF.set_yticklabels(ylbls_F, fontsize=8.0)
-axF.set_xlim(0, 158); axF.set_ylim(-0.35, 9.25); axF.set_xticks([0, 25, 50, 75, 100])
-axF.set_xlabel("Share of changed 1-kb bins (%)", fontsize=8.0, labelpad=1.5)
-axF.xaxis.set_label_coords(50.0 / 158.0, -0.088)
-axF.set_title("Direction within changed 1-kb bins", fontsize=8.5, fontweight="bold", loc="left", pad=4)
-axF.legend(frameon=False, fontsize=8.0, loc="upper left", bbox_to_anchor=(-0.03, 1.02),
-           ncol=2, handlelength=0.85, columnspacing=0.75, handletextpad=0.35)
-style_ax(axF, grid_axis="x")
-axF.spines["bottom"].set_bounds(0, 100)
+axD.set_yticks(yD); axD.set_yticklabels(ylbls_D, fontsize=8.0)
+axD.set_xlim(0, 152); axD.set_ylim(-0.45, 7.05); axD.set_xticks([0, 25, 50, 75, 100])
+axD.set_xlabel("Share of changed 1-kb bins (%)", fontsize=8.0, labelpad=1.5)
+axD.xaxis.set_label_coords(50.0 / 152.0, -0.135)
+axD.set_title("Direction within changed 1-kb bins", fontsize=8.5, fontweight="bold", loc="left", pad=4)
+axD.legend(frameon=False, fontsize=8.0, loc="upper left", bbox_to_anchor=(-0.03, 1.03),
+           ncol=2, handlelength=0.85, columnspacing=0.70, handletextpad=0.35)
+style_ax(axD, grid_axis="x")
+axD.spines["bottom"].set_bounds(0, 100)
 
-# ROW 4: Panel G (Hypoxia 5-kb O/E split-squares) | Panel H (H1 & H2)
-gsR4 = gs_bot[1].subgridspec(1, 2, width_ratios=[0.96, 1.12], wspace=0.42)
-gsG = gsR4[0].subgridspec(1, 2, wspace=0.22)
+# ---------------- ROW 3: Panel E (WT-H vs WT 2-kb maps) | Panel F (KO-H vs WT 2-kb maps) ----------------
+gsE = fig.add_gridspec(1, 2, left=0.066, right=0.432, bottom=0.220, top=0.438, wspace=0.20)
+gsF = fig.add_gridspec(1, 2, left=0.562, right=0.928, bottom=0.220, top=0.438, wspace=0.20)
 
-hypoxia_loci = [
-    dict(title="G1  umaA (Bound, 1.32×)", idx=111, res_kb=5.0,
-         M1=M5_WTH, OE1=OE5_WTH, OE2=OE5_KOH, l1="WT-H", l2="KO-H/WT-H",
-         c1_box=C_HYP_D, c2_box=C_KOH_D, vlim_hi=(-2.1, 0.7), hi_t0="−2", hi_t1="+0.7", vdiff=0.6,
-         ins_curves=[("WT-H", ins5_WTH, C_HYP, "-", 1.2), ("KO-H", ins5_KOH, C_KOH, "-", 1.2)],
-         ins_yticks=[-1, 0, 1], hl_col=C_BOUND, show_arrow=True),
-    dict(title="G2  gshA (Bound, 1.21×)", idx=829, res_kb=5.0,
-         M1=M5_WTH, OE1=OE5_WTH, OE2=OE5_KOH, l1="WT-H", l2="KO-H/WT-H",
-         c1_box=C_HYP_D, c2_box=C_KOH_D, vlim_hi=(-2.1, 0.7), hi_t0="−2", hi_t1="+0.7", vdiff=0.6,
-         ins_curves=[("WT-H", ins5_WTH, C_HYP, "-", 1.2), ("KO-H", ins5_KOH, C_KOH, "-", 1.2)],
-         ins_yticks=[-1, 0, 1], hl_col=C_BOUND, show_arrow=True),
+wth_contrast_loci = [
+    dict(title="E1  rnhB (Bound, 1.42×)", idx=1605, res_kb=2.0,
+         M1=M2_WT, OE1=OE2_WT, OE2=OE2_WH, l1="WT", l2="WT-H/WT",
+         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.75,
+         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("WT-H", ins2_WH, C_HYP, "-", 1.2)],
+         ins_yticks=[-2, -1, 0], hl_col=C_BOUND, show_arrow=True),
+    dict(title="E2  accD6 (Unbound, 1.27×)", idx=1260, res_kb=2.0,
+         M1=M2_WT, OE1=OE2_WT, OE2=OE2_WH, l1="WT", l2="WT-H/WT",
+         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.75,
+         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("WT-H", ins2_WH, C_HYP, "-", 1.2)],
+         ins_yticks=[-2, -1, 0], hl_col="#64748B", show_arrow=True),
 ]
-for ci, sp in enumerate(hypoxia_loci):
-    trp = draw_split_locus_a4(fig, gsG[ci], sp, show_ylabel=(ci == 0), show_callouts=False, show_cbar=(ci == 1))
-    sq_axes_triples.append(trp)
+koh_weak_loci = [
+    dict(title="F1  zmp1 (Bound, 1.77×)", idx=117, res_kb=2.0,
+         M1=M2_WT, OE1=OE2_WT, OE2=OE2_KOH, l1="WT", l2="KO-H/WT",
+         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.80,
+         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("KO-H", ins2_KOH, C_KOH, "-", 1.2)],
+         ins_yticks=[-2, -1, 0], hl_col=C_BOUND, show_arrow=True),
+    dict(title="F2  PE_PGRS10 (Bound, 1.46×)", idx=419, res_kb=2.0,
+         M1=M2_WT, OE1=OE2_WT, OE2=OE2_KOH, l1="WT", l2="KO-H/WT",
+         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.80,
+         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("KO-H", ins2_KOH, C_KOH, "-", 1.2)],
+         ins_yticks=[-3, -1.5, 0], hl_col=C_BOUND, show_arrow=True),
+]
 
-gsH = gsR4[1].subgridspec(2, 1, height_ratios=[1.05, 1.05], hspace=0.60)
+sq_axes_triples = []
+for ci, sp in enumerate(wth_contrast_loci):
+    sq_axes_triples.append(draw_split_locus_a4(fig, gsE[ci], sp, show_ylabel=(ci == 0), show_callouts=(ci == 0), show_cbar=(ci == 1)))
+for ci, sp in enumerate(koh_weak_loci):
+    sq_axes_triples.append(draw_split_locus_a4(fig, gsF[ci], sp, show_ylabel=(ci == 0), show_callouts=False, show_cbar=(ci == 1)))
 
-axH1 = fig.add_subplot(gsH[0])
-axH1.axhline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
-axH1.axvline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
-axH1.scatter(x_rna5[~b_rna5], y_ins5[~b_rna5], s=7, color=C_UNBND, alpha=0.72, edgecolor="none", zorder=2)
-axH1.scatter(x_rna5[b_rna5], y_ins5[b_rna5], s=8, color=C_BOUND, alpha=0.68, edgecolor="none", zorder=3)
+# ---------------- ROW 4: Panel G (G1 ΔRNA vs Δins | G2 DEGs vs Non-DEGs) ----------------
+axG1 = fig.add_axes([0.078, 0.042, 0.384, 0.128])
+axG1.axhline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
+axG1.axvline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
+axG1.scatter(x_rna5[~b_rna5], y_ins5[~b_rna5], s=7, color=C_UNBND, alpha=0.72, edgecolor="none", zorder=2)
+axG1.scatter(x_rna5[b_rna5], y_ins5[b_rna5], s=8, color=C_BOUND, alpha=0.68, edgecolor="none", zorder=3)
 slope, intercept = np.polyfit(x_rna5, y_ins5, 1)
 xx_fit = np.linspace(-2.5, 2.5, 50)
-axH1.plot(xx_fit, slope * xx_fit + intercept, color=C_DEG, lw=1.2, zorder=4)
-axH1.text(0.03, 0.95, f"ρ = {rho5:.3f}, P = {p_rho5:.2f} (ns)",
-          transform=axH1.transAxes, ha="left", va="top", fontsize=8.0, fontweight="bold", color="#1E293B")
-axH1.text(0.03, 0.05, "1-kb (4 contrasts): |ρ| ≤ 0.033 (all ns)",
-          transform=axH1.transAxes, ha="left", va="bottom", fontsize=8.0, color="#475569")
-axH1.set_xlim(-2.6, 2.6); axH1.set_ylim(-1.05, 1.25); axH1.set_yticks([-1, 0, 1])
-axH1.set_xlabel("RNA log2FC (KO / WT)", fontsize=8.0, labelpad=1.5)
-axH1.set_ylabel("Δinsulation", fontsize=8.0)
-axH1.set_title("H1  ΔRNA vs Δins (5 kb)", fontsize=8.5, fontweight="bold", loc="left", pad=4)
-style_ax(axH1)
+axG1.plot(xx_fit, slope * xx_fit + intercept, color=C_DEG, lw=1.2, zorder=4)
+axG1.text(0.03, 0.94, f"ρ = {rho5:.3f}, P = {p_rho5:.2f} (ns)",
+          transform=axG1.transAxes, ha="left", va="top", fontsize=8.0, fontweight="bold", color="#1E293B",
+          bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.8))
+axG1.text(0.03, 0.05, "1-kb (4 contrasts): |ρ| ≤ 0.033 (all ns)",
+          transform=axG1.transAxes, ha="left", va="bottom", fontsize=8.0, color="#475569",
+          bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.8))
+axG1.set_xlim(-2.6, 2.6); axG1.set_ylim(-1.05, 1.25); axG1.set_yticks([-1, 0, 1])
+axG1.set_xlabel("RNA log2FC (KO / WT)", fontsize=8.0, labelpad=1.5)
+axG1.set_ylabel("Δinsulation (5 kb)", fontsize=8.0)
+axG1.set_title("G1  ΔRNA vs Δins (5 kb)", fontsize=8.5, fontweight="bold", loc="left", pad=4)
+style_ax(axG1)
 
-axH2 = fig.add_subplot(gsH[1])
-xH = np.arange(len(deg_stats))
-axH2.bar(xH - 0.18, [r["r_deg"] for r in deg_stats], width=0.34, color=C_DEG, edgecolor="none", label="DEG", zorder=3)
-axH2.bar(xH + 0.18, [r["r_non"] for r in deg_stats], width=0.34, color=C_NONDEG, edgecolor="none", label="Non-DEG", zorder=3)
+axG2 = fig.add_axes([0.562, 0.042, 0.416, 0.128])
+xG = np.arange(len(deg_stats))
+axG2.bar(xG - 0.18, [r["r_deg"] for r in deg_stats], width=0.34, color=C_DEG, edgecolor="none", label="DEG", zorder=3)
+axG2.bar(xG + 0.18, [r["r_non"] for r in deg_stats], width=0.34, color=C_NONDEG, edgecolor="none", label="Non-DEG", zorder=3)
 for i, r in enumerate(deg_stats):
     top = max(r["r_deg"], r["r_non"])
-    axH2.text(i, top + 2.0, "ns", ha="center", va="bottom", fontsize=8.0, color="#475569")
-axH2.set_xticks(xH); axH2.set_xticklabels([r["lbl"] for r in deg_stats], fontsize=8.0)
-axH2.set_ylim(0, 54); axH2.set_yticks([0, 25, 50])
-axH2.set_ylabel("|Δins| > 0.25 (%)", fontsize=8.0)
-axH2.set_title("H2  DEGs vs Non-DEGs (65–91% non-DEG)", fontsize=8.5, fontweight="bold", loc="left", pad=4)
-axH2.legend(frameon=False, fontsize=8.0, loc="upper right", ncol=2, handlelength=0.9, columnspacing=0.6)
-style_ax(axH2)
+    axG2.text(i, top + 2.0, "ns", ha="center", va="bottom", fontsize=8.0, color="#475569")
+axG2.set_xticks(xG); axG2.set_xticklabels([r["lbl"] for r in deg_stats], fontsize=8.0)
+axG2.set_ylim(0, 56); axG2.set_yticks([0, 25, 50])
+axG2.set_ylabel("1-kb |Δins| > 0.25 (%)", fontsize=8.0)
+axG2.set_xlabel("Condition contrast", fontsize=8.0, labelpad=1.5)
+axG2.set_title("G2  DEGs vs Non-DEGs", fontsize=8.5, fontweight="bold", loc="left", pad=4)
+axG2.text(0.97, 0.56, "65–91% of changed bins\nlack local DEGs", transform=axG2.transAxes,
+          ha="right", va="center", fontsize=8.0, color="#475569", linespacing=1.18)
+axG2.legend(frameon=False, fontsize=8.0, loc="upper right", ncol=2, handlelength=0.9, columnspacing=0.6)
+style_ax(axG2)
 
-# Snap exact 0.000-px horizontal alignment for ALL FOUR 1:1 square Hi-C maps (E1–E2 & G1–G2)
+# Snap exact horizontal alignment for ALL FOUR 1:1 square Hi-C maps (E1–E2 & F1–F2)
 fig.canvas.draw()
 for ax_sq, ax_in, ax_ch in sq_axes_triples:
     p_sq = ax_sq.get_position()
@@ -679,28 +658,30 @@ for ax_sq, ax_in, ax_ch in sq_axes_triples:
         pa = a.get_position()
         a.set_position([p_sq.x0, pa.y0, p_sq.width, pa.height])
 
-# Place aligned Nature panel letters A–H with zero collisions
+# Place aligned Nature panel letters A–G with zero collisions
 fig.canvas.draw()
 pB1 = axB1.get_position()
-pC1 = axC1.get_position(); pD = axD.get_position()
-pF  = axF.get_position()
-pG  = sq_axes_triples[2][0].get_position()
-pH  = axH1.get_position()
+pC1 = axC1.get_position()
+pD  = axD.get_position()
+pE  = sq_axes_triples[0][0].get_position()
+pF  = sq_axes_triples[2][0].get_position()
+pG1 = axG1.get_position()
+
 
 def fig_lbl(x, y, txt):
     fig.text(x, y, txt, fontsize=11.0, fontweight="bold", va="bottom", ha="left", color="#0F172A")
 
+
 X_LEFT = 0.012
 fig_lbl(X_LEFT,         pB1.y1 + 0.008, "A")
 fig_lbl(pB1.x0 - 0.068, pB1.y1 + 0.008, "B")
-fig_lbl(X_LEFT,         pC1.y1 + 0.008, "C")
-fig_lbl(pD.x0 - 0.105,  pC1.y1 + 0.008, "D")
-fig_lbl(X_LEFT,         pF.y1  + 0.008, "E")
-fig_lbl(pF.x0 - 0.088,  pF.y1  + 0.008, "F")
-fig_lbl(X_LEFT,         pG.y1  + 0.008, "G")
-fig_lbl(pH.x0 - 0.095,  pG.y1  + 0.008, "H")
+fig_lbl(X_LEFT,         pC1.y1 + 0.010, "C")
+fig_lbl(pD.x0  - 0.088, pC1.y1 + 0.010, "D")
+fig_lbl(X_LEFT,         pE.y1  + 0.010, "E")
+fig_lbl(pF.x0  - 0.056, pF.y1  + 0.010, "F")
+fig_lbl(X_LEFT,         pG1.y1 + 0.010, "G")
 
-fig.savefig(f"{OUT}/Preview_A4_Arial8pt_Fig1_v5.png", dpi=300)
-fig.savefig(f"{OUT}/Preview_A4_Arial8pt_Fig1_v5.pdf")
+fig.savefig(f"{OUT}/Preview_A4_Arial8pt_Fig1_v6.png", dpi=300)
+fig.savefig(f"{OUT}/Preview_A4_Arial8pt_Fig1_v6.pdf")
 plt.close(fig)
-print(f"Saved {OUT}/Preview_A4_Arial8pt_Fig1_v5.png & .pdf (8.27 x 11.85 in, strict Arial >= 8.0 pt, 4-contrast Panel F)")
+print(f"Saved {OUT}/Preview_A4_Arial8pt_Fig1_v6.png & .pdf (8.27 x 10.55 in, strict Arial >= 8.0 pt, 7 panels A–G)")
