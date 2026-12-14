@@ -26,8 +26,9 @@ from scipy import stats
 
 ROOT = Path("/Users/caihuaiyuan/Desktop/mtb_hic_analysis/mtb_hic_review")
 BASE = ROOT / "hic_review"
-SD = ROOT / "Source_Data_NSMB"
+SD = ROOT / "NSMB_A53134_Submission_Package/05_Source_Data"
 PROJ = ROOT / "Establishment_and_remodeling_of_the_Mycobacterium_tuberculosis"
+PKG_SUPP = ROOT / "NSMB_A53134_Submission_Package/06_Supplementary_Information"
 
 HEADER_FILL = PatternFill("solid", fgColor="1F4E78")
 HEADER_FONT = Font(name="Arial", size=10, bold=True, color="FFFFFF")
@@ -162,23 +163,25 @@ def main():
     rep_kohyp = compute_ko_hypoxia_replicates()[cols_s1]
     t_s1a = pd.concat([rep16[cols_s1], rep_kohyp], ignore_index=True)
 
-    # --- Table S1b: Between-condition replicate statistical tests ---
-    t_s1b = pd.read_csv(BASE / "review_results/R4_comment4/tables/stats_tests.csv")
-    t_s1b["comparison"] = t_s1b["comparison"].replace({
-        "hypoxia vs WT": "WT-hypoxia vs WT",
-        "latent vs WT": "WT-latent vs WT",
-    })
-    # Also add napM-KO-hypoxia vs napM-KO & napM-KO-hypoxia vs WT-hypoxia Welch/MW tests!
-    extra_tests = []
-    for cond_a, cond_b in [("napM-KO-hypoxia", "napM-KO"), ("napM-KO-hypoxia", "WT-hypoxia")]:
+    # --- Table S1b: Between-condition replicate statistical tests (all 5 contrasts x 7 metrics = 35 rows) ---
+    all_tests = []
+    for cond_a, cond_b in [
+        ("napM-KO", "WT"),
+        ("WT-hypoxia", "WT"),
+        ("WT-latent", "WT"),
+        ("napM-KO-hypoxia", "napM-KO"),
+        ("napM-KO-hypoxia", "WT-hypoxia"),
+    ]:
         da = t_s1a[t_s1a.condition == cond_a]
         db = t_s1a[t_s1a.condition == cond_b]
-        for met in ["frac_short_lt100kb", "frac_mid_100kb_1Mb", "frac_long_gt1Mb",
-                    "sec_diag_OE", "ori_ter_OE", "compaction_slope"]:
+        for met in [
+            "frac_short_lt100kb", "frac_mid_100kb_1Mb", "frac_long_gt1Mb",
+            "sec_diag_OE", "ori_ter_OE", "compaction_slope", "median_contact_distance_bp",
+        ]:
             xa, xb = da[met].values, db[met].values
             wt_stat, wt_p = stats.ttest_ind(xa, xb, equal_var=False)
             mw_u, mw_p = stats.mannwhitneyu(xa, xb, alternative="two-sided")
-            extra_tests.append(dict(
+            all_tests.append(dict(
                 comparison=f"{cond_a} vs {cond_b}", metric=met,
                 mean_cond=float(xa.mean()), sd_cond=float(xa.std(ddof=1)),
                 mean_ref=float(xb.mean()), sd_ref=float(xb.std(ddof=1)),
@@ -186,7 +189,7 @@ def main():
                 welch_t=float(wt_stat), welch_p=float(wt_p),
                 mw_U=float(mw_u), mw_p=float(mw_p),
             ))
-    t_s1b = pd.concat([t_s1b, pd.DataFrame(extra_tests)], ignore_index=True)
+    t_s1b = pd.DataFrame(all_tests)
 
     # --- Table S2a & S2b: 41 Loops & 18 CID boundaries ---
     loops_41 = pd.read_excel(SD / "Source_Data_Fig_1.xlsx", sheet_name="Fig1d_Loops_41")
@@ -232,12 +235,22 @@ def main():
 
     # --- Table S4: 634 curated NapM ChIP-seq peaks ---
     t_s4 = pd.read_csv(BASE / "review_results/R1_mechanism_reanalysis/01_chip_curated/NapM_binding_curated.tsv", sep="\t")
+    t_s4 = t_s4.rename(columns={"center_bin": "bin_5kb"})
+    t_s4["bin_1kb"] = (t_s4["center"] // 1000).astype(int)
+    t_s4["source_reference"] = "Minch et al. (2015) Nat. Commun. 6, 5829"
+    t_s4 = t_s4.drop(columns=["source_sheet"], errors="ignore")
     # Annotate DEG status of target_gene in napM-KO vs WT
     ko_deg_all = pd.read_excel(SD / "Source_Data_Extended_Data_Fig_3.xlsx", sheet_name="Ext3a_DEG_KO_vs_WT")
     ko_map = ko_deg_all.set_index("gene_id")[["avg_log2FC", "p_val", "regulate"]].to_dict("index")
     t_s4["target_gene_KO_log2FC"] = [ko_map.get(g, {}).get("avg_log2FC", np.nan) for g in t_s4["target_gene"]]
     t_s4["target_gene_KO_qval"] = [ko_map.get(g, {}).get("p_val", np.nan) for g in t_s4["target_gene"]]
     t_s4["target_gene_KO_status"] = [ko_map.get(g, {}).get("regulate", "Unmatched") for g in t_s4["target_gene"]]
+    cols_s4 = [
+        "chrom", "start", "end", "center", "bin_1kb", "bin_5kb", "target_gene",
+        "score", "vpm", "p_value", "target_gene_KO_log2FC", "target_gene_KO_qval",
+        "target_gene_KO_status", "source_reference",
+    ]
+    t_s4 = t_s4[[c for c in cols_s4 if c in t_s4.columns]]
 
     # --- Table S5a & S5b: 229 DBPs & 49 shared loop-anchor proteins ---
     dbp_raw = pd.read_excel(SD / "Source_Data_Fig_2.xlsx", sheet_name="Fig2f_DBP_229_Metrics")
@@ -291,7 +304,7 @@ def main():
         ("Supplementary Table 1", "Table_S1a_HiC_19_Replicates", len(t_s1a),
          "Per-replicate Hi-C QC and chromosome-organization metrics across all 19 biological replicates (WT n=4, napM-KO n=4, WT-hypoxia n=4, WT-latent n=4, napM-KO-hypoxia n=3)"),
         ("Supplementary Table 1", "Table_S1b_HiC_Stats_Tests", len(t_s1b),
-         "Between-condition two-sided Welch's t-test and exact Mann-Whitney U test statistics across all six Hi-C metrics"),
+         "Between-condition two-sided Welch's t-test and exact Mann-Whitney U test statistics across all five contrasts and seven Hi-C metrics (including median contact distance)"),
         ("Supplementary Table 2", "Table_S2a_Loops_41", len(t_s2a),
          "All 41 Chromosight-validated WT chromatin loops (30–995 kb) with coordinates, scores, WT/napM-KO anchor O/E, and shared anchor binding proteins"),
         ("Supplementary Table 2", "Table_S2b_CID_Boundaries_18", len(t_s2b),
@@ -301,7 +314,7 @@ def main():
         ("Supplementary Table 3", "Table_S3b_NapM_KO_GO_KEGG", len(t_s3b),
          "Separate GO and KEGG one-sided hypergeometric enrichment results (Benjamini-Hochberg corrected) for upregulated (n=460) and downregulated (n=362) napM-KO DEGs"),
         ("Supplementary Table 4", "Table_S4_NapM_ChIP_Peaks_634", len(t_s4),
-         "All 634 curated NapM (Rv0047c) ChIP-seq peaks with genomic coordinates, 5-kb bin assignment, nearest target gene, and napM-KO differential expression status"),
+         "All 634 curated NapM (Rv0047c) ChIP-seq peaks (Minch et al. 2015) with genomic coordinates, 1-kb and 5-kb bin indices, nearest target gene, and napM-KO differential expression status"),
         ("Supplementary Table 5", "Table_S5a_DBP_229_Multilayer", len(t_s5a),
          "Multilayer connectivity metrics (loop double-anchor occupancy, operon links, PPI degree, CID boundaries) and percentile rankings across all 229 M. tuberculosis DNA-binding proteins"),
         ("Supplementary Table 5", "Table_S5b_Loop_Proteins_49", len(t_s5b),
@@ -327,11 +340,15 @@ def main():
     add_df_sheet(wb, "Table_S5b_Loop_Proteins_49", t_s5b)
     add_df_sheet(wb, "Table_S6_COHs_WT_Hyp_Lat", t_s6)
 
+    out_pkg = PKG_SUPP / "Supplementary_Tables.xlsx"
     out_root = ROOT / "Supplementary_Tables.xlsx"
     out_ms = PROJ / "Supplementary_Tables.xlsx"
-    wb.save(out_root)
-    wb.save(out_ms)
-    print(f"Saved {out_root} ({out_root.stat().st_size/1024:.1f} KB, {len(wb.sheetnames)} tabs)")
+    PKG_SUPP.mkdir(parents=True, exist_ok=True)
+    wb.save(out_pkg)
+    import shutil
+    shutil.copy2(out_pkg, out_root)
+    shutil.copy2(out_pkg, out_ms)
+    print(f"Saved & synced {out_pkg} ({out_pkg.stat().st_size/1024:.1f} KB, {len(wb.sheetnames)} tabs)")
     for row in overview_rows:
         print(f"  {row[0]} :: {row[1]:30s} -> {row[2]:5d} rows")
 
