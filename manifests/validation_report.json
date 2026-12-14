@@ -1,7 +1,7 @@
 {
   "status": "PASS",
   "manifest_files": 372,
-  "manifest_bytes": 345600756,
+  "manifest_bytes": 345604026,
   "analysis_modules": 15,
   "errors": [],
   "checks": [
