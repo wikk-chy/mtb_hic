@@ -1,4 +1,4 @@
-Source Numerical Data Package — NSMB-A53134 (Verified Final, 2026-12-13)
+Source Numerical Data Package — NSMB-A53134 (Verified Final, 2026-12-20)
 ========================================================================
 
 Format: One Excel (.xlsx) workbook per figure with numerical tabular data; one clean
@@ -23,8 +23,8 @@ numerical statistics verified against the revised manuscript figures and text.
   Tabs: Index, Ext5a_Hypoxia_COHs_50, Ext5a_Hypoxia_Matrix_749, Ext5b_Latent_COHs_36, Ext5b_Latent_Matrix_749
 - Ext Data Fig 6: Source_Data_Extended_Data_Fig_6.xlsx (0.03 MB)
   Tabs: Index, Ext6c_Saddle_WT, Ext6c_Saddle_WT_Hypoxia, Ext6c_Saddle_WT_Latent, Ext6d_Saddle_KO, Ext6d_Saddle_KO_Hypoxia, Ext6e_Seg_Strength, Ext6f_Saddle_Similarity
-- Ext Data Fig 7: Source_Data_Extended_Data_Fig_7.xlsx (0.74 MB)
-  Tabs: Index, Ext7a_ChIP_Peaks_634, Ext7a_f1_5kb_Tracks, Ext7bd_1kb_Insulation_5Cond, Ext7b_Mean_CI_Summary, Ext7d_3Contrast_Summary, Ext7f2_DEG_vs_NonDEG
+- Ext Data Fig 7: Source_Data_Extended_Data_Fig_7.xlsx (0.88 MB)
+  Tabs: Index, Ext7a_ChIP_Peaks_634, Ext7a_5kb_Tracks, Ext7bd_1kb_Insulation_5Cond, Ext7b_Mean_CI_Summary, Ext7d_3Contrast_Summary, Ext7f1_RNA_vs_Ins_Summary, Ext7f1_RNA_vs_Ins_KO_WT, Ext7f2_DEG_vs_NonDEG
 
 Notes:
 1. Unprocessed, uncropped agarose gel scans for Extended Data Fig. 1a are provided in
