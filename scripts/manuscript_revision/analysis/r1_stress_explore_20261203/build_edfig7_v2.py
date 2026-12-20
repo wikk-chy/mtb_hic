@@ -8,8 +8,8 @@ and Working Model (v3):
 
 Layout (exact A4 portrait 8.27 x 11.42 in, matching Extended_Data_Fig_1.pdf):
   Row 1: a (Circos multi-omics overview + Track Key) | b (b1 WT & b2 napM-KO 1-kb insulation mean ± 95% CI)
-  Row 2: c (Baseline 2-kb O/E split-squares: zmp1 & irtA) | d (3-contrast stacked direction bars: KO vs WT, WT-H vs WT, KO-H vs WT)
-  Row 3: e (Hypoxia 5-kb O/E split-squares: umaA & gshA) | f (f1 ΔRNA vs Δins + f2 DEGs vs Non-DEGs)
+  Row 2: c (KO vs WT 2-kb O/E split-squares: kstR & citA) | d (3-contrast stacked direction bars: KO vs WT, WT-H vs WT, KO-H vs WT)
+  Row 3: e (KO-H vs WT 2-kb O/E split-squares: zmp1 & PE_PGRS10) | f (f1 ΔRNA vs Δins + f2 DEGs vs Non-DEGs)
   Row 4: g (Full-width pure-vector Working Model v3 — symmetrical Hypoxia WT vs napM-KO, unaltered KO Unbound, no right outcome badges)
 """
 
@@ -462,15 +462,16 @@ def build_compact_working_model_pdf() -> str:
     <text x="35" y="58" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">interactions</text>
   </g>
 
-  <g transform="translate(684, 315)">
-    <rect x="0" y="0" width="204" height="20" rx="6.5" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
-    <text x="102" y="13.8" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">14 interaction partners</text>
-    <rect x="0" y="24" width="204" height="20" rx="6.5" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
-    <text x="102" y="37.8" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">49 altered transcription factors</text>
-    <rect x="0" y="48" width="204" height="20" rx="6.5" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
-    <text x="102" y="61.8" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B"><tspan font-style="italic">lsr2</tspan> / <tspan font-style="italic">parA</tspan> / <tspan font-style="italic">parB</tspan> / <tspan font-style="italic">topA</tspan></text>
-    <path d="M -8,3 Q -14,3 -14,12 L -14,28 Q -14,34 -20,34 Q -14,34 -14,40 L -14,56 Q -14,65 -8,65" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
-    <path d="M 212,3 Q 218,3 218,12 L 218,28 Q 218,34 224,34 Q 218,34 218,40 L 218,56 Q 218,65 212,65" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+  <g transform="translate(677, 311)">
+    <rect x="0" y="0" width="218" height="19" rx="6.5" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
+    <text x="109" y="13.2" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1E293B">14 interaction partners</text>
+    <rect x="0" y="22.5" width="218" height="19" rx="6.5" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
+    <text x="109" y="35.7" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1E293B">49 altered transcription factors</text>
+    <rect x="0" y="45" width="218" height="30" rx="6.5" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
+    <text x="109" y="57.2" text-anchor="middle" font-size="10.8" font-weight="600" fill="#1E293B">Altered downstream genes</text>
+    <text x="109" y="69.8" text-anchor="middle" font-size="10.0" font-weight="500" fill="#334155">such as <tspan font-style="italic">lsr2</tspan>, <tspan font-style="italic">parA</tspan>, <tspan font-style="italic">parB</tspan>, <tspan font-style="italic">topA</tspan></text>
+    <path d="M -7,3 Q -13,3 -13,12 L -13,32 Q -13,37.5 -19,37.5 Q -13,37.5 -13,43 L -13,63 Q -13,72 -7,72" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+    <path d="M 225,3 Q 231,3 231,12 L 231,32 Q 231,37.5 237,37.5 Q 231,37.5 231,43 L 231,63 Q 231,72 225,72" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
   </g>
 
   <g transform="translate(944, 320)">
@@ -505,20 +506,26 @@ def build_compact_working_model_pdf() -> str:
   {dom3}
 
   <rect x="518" y="472" width="536" height="34" rx="10" fill="#EBF1FC" stroke="#C7DCFD" stroke-width="1"/>
-  <text x="786" y="494" text-anchor="middle" font-size="13.8" font-weight="600" fill="#1E3A8A">Candidate routes for remodeling in unbound regions</text>
+  <text x="786" y="494" text-anchor="middle" font-size="13.8" font-weight="600" fill="#1E3A8A">Candidate pathways for remodeling in unbound regions</text>
 </svg>
 </body>
 </html>
 """
+    import tempfile, shutil
     html_path = f"{OUT}/working_model_compact_v2.html"
     wm_pdf = f"{OUT}/working_model_compact_v2.pdf"
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(html)
     chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    subprocess.run([
-        chrome, "--headless=new", "--disable-gpu", "--no-sandbox",
-        "--print-to-pdf-no-header", f"--print-to-pdf={wm_pdf}", f"file://{html_path}"
-    ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    tmp_prof = tempfile.mkdtemp(prefix="chrome_ed7wm_")
+    try:
+        subprocess.run([
+            chrome, "--headless=new", "--disable-gpu", "--no-sandbox",
+            f"--user-data-dir={tmp_prof}",
+            "--print-to-pdf-no-header", f"--print-to-pdf={wm_pdf}", f"file://{html_path}"
+        ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    finally:
+        shutil.rmtree(tmp_prof, ignore_errors=True)
     return wm_pdf
 
 
@@ -597,7 +604,7 @@ def load_5kb_bal_norm(fn):
 
 
 M2_WT,  ins2_WT,  OE2_WT  = load_2kb_uniform_ice("wt_5k.cool")
-M2_WH,  ins2_WH,  OE2_WH  = load_2kb_uniform_ice("hypoxia_5k.mcool")
+M2_KO,  ins2_KO,  OE2_KO  = load_2kb_uniform_ice("napm_ko_5k.cool")
 M2_KOH, ins2_KOH, OE2_KOH = load_2kb_uniform_ice("napmhypoxia_5k.mcool")
 
 
@@ -636,6 +643,7 @@ def mean_ci95(arr):
 genes["bin1k"] = np.clip((genes["tss"].values // 1000).astype(int), 0, nb1 - 1)
 gmap = genes.set_index("gene_id")["bin1k"].to_dict()
 deg_stats = []
+rna_ins_1kb = {}
 for lbl, dfn, c1, c0 in [
     ("KO",   "KOvsWT_supo_DEG_limma.csv",           "KO",     "WT"),
     ("WT-H", "hypoxiaWTvsWT_supo_DEG_limma.csv",    "WT_hyp", "WT"),
@@ -654,12 +662,18 @@ for lbl, dfn, c1, c0 in [
     cn = int((chg & v & (~has_deg)).sum()); nn = int((v & (~has_deg)).sum())
     _, fp = stats.fisher_exact([[cd, nd - cd], [cn, nn - cn]])
     deg_stats.append(dict(lbl=lbl, r_deg=100*cd/nd, r_non=100*cn/nn, pct_nondeg_of_chg=100*cn/(cd+cn), fp=fp))
+    bm_rna = ddf.groupby("bin1k")["avg_log2FC"].mean()
+    idx_1k = bm_rna.index.values
+    x_abs = np.abs(bm_rna.values)
+    y_abs = np.abs(d[idx_1k])
+    v_1k = np.isfinite(x_abs) & np.isfinite(y_abs)
+    rho_1k, p_1k = stats.spearmanr(x_abs[v_1k], y_abs[v_1k])
+    rna_ins_1kb[lbl] = dict(x=x_abs[v_1k], y=y_abs[v_1k], b=bm1[idx_1k[v_1k]], rho=rho_1k, p=p_1k)
 
-v5_rna = np.isfinite(b5["rna_mean_log2FC_KOvsWT"].values) & np.isfinite(b5["d_ins_KO_WT"].values)
-x_rna5 = b5.loc[v5_rna, "rna_mean_log2FC_KOvsWT"].values
-y_ins5 = b5.loc[v5_rna, "d_ins_KO_WT"].values
-b_rna5 = np.array([int(bi) in b_bins5_ov for bi in b5.loc[v5_rna, "bin"].values])
-rho5, p_rho5 = stats.spearmanr(x_rna5, y_ins5)
+x_rna1 = rna_ins_1kb["KO"]["x"]
+y_ins1 = rna_ins_1kb["KO"]["y"]
+b_rna1 = rna_ins_1kb["KO"]["b"]
+rho1, p_rho1 = rna_ins_1kb["KO"]["rho"], rna_ins_1kb["KO"]["p"]
 
 
 # ===========================================================================
@@ -981,24 +995,24 @@ def render_edfig7(wm_pdf: str, out_pdf: str, out_jpg: str, jpg_dpi: int = 400):
     draw_mean_ci_panel(axB2, ko1_b, ko1_u, "b2  " + r"$\mathbf{\mathit{napM}}$-KO", C_KO, ylim=(-0.125, +0.085),
                        yticks=[-0.10, -0.05, 0.00, 0.05], p_txt="P=0.011*", sig=True, show_ylabel=False, show_zero=True)
 
-    # ---- ROW 2 (y = 0.544..0.706): c (WT-H vs WT 2-kb split-squares) | d (3-contrast stacked direction bars!) ----
-    gsR2 = fig.add_gridspec(1, 2, width_ratios=[0.90, 1.18], wspace=0.38,
+    # ---- ROW 2 (y = 0.544..0.706): c (KO vs WT 2-kb split-squares) | d (3-contrast stacked direction bars!) ----
+    gsR2 = fig.add_gridspec(1, 2, width_ratios=[0.88, 1.18], wspace=0.45,
                             left=0.068, right=0.978, bottom=0.544, top=0.706)
     gsC = gsR2[0].subgridspec(1, 2, wspace=0.22)
-    wth_loci = [
-        dict(title="c1  " + r"$\mathbf{\mathit{rnhB}}$ (Bound, 1.42×)", idx=1605, res_kb=2.0,
-             M1=M2_WT, OE1=OE2_WT, OE2=OE2_WH, l1="WT", l2="WT-H/WT",
-             c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.75,
-             ins_curves=[("WT", ins2_WT, C_WT, "-", 1.15), ("WT-H", ins2_WH, C_HYP, "-", 1.15)],
+    ko_loci = [
+        dict(title="c1  " + r"$\mathbf{\mathit{kstR}}$ (Bound, 1.50×)", idx=2007, res_kb=2.0,
+             M1=M2_WT, OE1=OE2_WT, OE2=OE2_KO, l1="WT", l2="KO/WT",
+             c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.80,
+             ins_curves=[("WT", ins2_WT, C_WT, "-", 1.15), ("KO", ins2_KO, C_KO, "-", 1.15)],
              ins_yticks=[-2, -1, 0], hl_col=C_BOUND, show_arrow=True),
-        dict(title="c2  " + r"$\mathbf{\mathit{accD6}}$ (Unbound, 1.27×)", idx=1260, res_kb=2.0,
-             M1=M2_WT, OE1=OE2_WT, OE2=OE2_WH, l1="WT", l2="WT-H/WT",
-             c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.75,
-             ins_curves=[("WT", ins2_WT, C_WT, "-", 1.15), ("WT-H", ins2_WH, C_HYP, "-", 1.15)],
-             ins_yticks=[-2, -1, 0], hl_col="#64748B", show_arrow=True),
+        dict(title="c2  " + r"$\mathbf{\mathit{citA}}$ (Bound, 1.31×)", idx=494, res_kb=2.0,
+             M1=M2_WT, OE1=OE2_WT, OE2=OE2_KO, l1="WT", l2="KO/WT",
+             c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.80,
+             ins_curves=[("WT", ins2_WT, C_WT, "-", 1.15), ("KO", ins2_KO, C_KO, "-", 1.15)],
+             ins_yticks=[-2, -1, 0], hl_col=C_BOUND, show_arrow=True),
     ]
     sq_axes_triples = []
-    for ci, sp in enumerate(wth_loci):
+    for ci, sp in enumerate(ko_loci):
         sq_axes_triples.append(draw_split_locus(fig, gsC[ci], sp, show_ylabel=(ci == 0), show_callouts=(ci == 0), show_cbar=(ci == 1)))
 
     # Panel d: 3 contrasts ONLY (KO vs WT | WT-H vs WT | KO-H vs WT)
@@ -1010,17 +1024,17 @@ def render_edfig7(wm_pdf: str, out_pdf: str, out_jpg: str, jpg_dpi: int = 400):
     w_cnts    = [v for s in pairs_st for v in (s["wb"],   s["wu"])]
     s_cnts    = [v for s in pairs_st for v in (s["sb"],   s["su"])]
     ylbls_D   = [
-        f"Bound ({st_ko['cb']})", f"Unb. ({st_ko['cu']:,})",
-        f"Bound ({st_wh['cb']})", f"Unb. ({st_wh['cu']})",
-        f"Bound ({st_kwt['cb']})", f"Unb. ({st_kwt['cu']})",
+        f"Bound ({st_ko['cb']})", f"Unbound ({st_ko['cu']:,})",
+        f"Bound ({st_wh['cb']})", f"Unbound ({st_wh['cu']})",
+        f"Bound ({st_kwt['cb']})", f"Unbound ({st_kwt['cu']})",
     ]
     for yd in [3.975, 1.725]:
         axD.axhline(yd, color="#CBD5E1", ls="--", lw=0.65, zorder=1)
     axD.barh(yD, weak_pcts, height=0.68, color=C_WEAK, edgecolor="none", label="Weakened (Δins > +0.25)", zorder=3)
     axD.barh(yD, str_pcts, left=weak_pcts, height=0.68, color=C_STR, edgecolor="none", label="Strengthened (Δins < −0.25)", zorder=3)
     for yv, wp, sp, wc, sc in zip(yD, weak_pcts, str_pcts, w_cnts, s_cnts):
-        axD.text(wp / 2.0, yv, f"{wp:.1f}% ({wc})", ha="center", va="center", fontsize=7.0, fontweight="bold", color="white", zorder=4)
-        axD.text(wp + sp / 2.0, yv, f"{sp:.1f}% ({sc})", ha="center", va="center", fontsize=7.0, fontweight="bold", color="white", zorder=4)
+        axD.text(wp / 2.0, yv, f"{wp:.1f}% ({wc})", ha="center", va="center", fontsize=6.8, fontweight="bold", color="white", zorder=4)
+        axD.text(wp + sp / 2.0, yv, f"{sp:.1f}% ({sc})", ha="center", va="center", fontsize=6.8, fontweight="bold", color="white", zorder=4)
     brackets = [
         (4.65, 5.55, "#334155", "bold",   "KO vs WT (1,753)\n" r"OR=1.41, $P$=0.022*"),
         (2.40, 3.30, "#64748B", "normal", "WT-H vs WT (550)\n" r"$P$=1.00 (ns)"),
@@ -1028,19 +1042,19 @@ def render_edfig7(wm_pdf: str, out_pdf: str, out_jpg: str, jpg_dpi: int = 400):
     ]
     for y0, y1, col, fw, txt in brackets:
         axD.plot([102, 105, 105, 102], [y0, y0, y1, y1], color=col, lw=0.90 if col == C_SIG else 0.80)
-        axD.text(107.5, 0.5 * (y0 + y1), txt, ha="left", va="center", fontsize=7.1, fontweight=fw, color=col, linespacing=1.14)
-    axD.set_yticks(yD); axD.set_yticklabels(ylbls_D, fontsize=7.2)
-    axD.set_xlim(0, 154); axD.set_ylim(-0.45, 7.05); axD.set_xticks([0, 25, 50, 75, 100])
-    axD.set_xlabel("Share of changed 1-kb bins (%)", fontsize=7.3, labelpad=1.2)
-    axD.xaxis.set_label_coords(50.0 / 154.0, -0.105)
-    axD.set_title("Direction within changed 1-kb bins", fontsize=7.8, fontweight="bold", loc="left", pad=3)
+        axD.text(107.5, 0.5 * (y0 + y1), txt, ha="left", va="center", fontsize=7.0, fontweight=fw, color=col, linespacing=1.14)
+    axD.set_yticks(yD); axD.set_yticklabels(ylbls_D, fontsize=7.1)
+    axD.set_xlim(0, 156); axD.set_ylim(-0.45, 7.05); axD.set_xticks([0, 25, 50, 75, 100])
+    axD.set_xlabel("Share of altered 1-kb bins (%)", fontsize=7.3, labelpad=1.2)
+    axD.xaxis.set_label_coords(50.0 / 156.0, -0.105)
+    axD.set_title("Insulation change direction in altered 1-kb bins", fontsize=7.8, fontweight="bold", loc="left", pad=3)
     axD.legend(frameon=False, fontsize=7.0, loc="upper left", bbox_to_anchor=(-0.03, 1.03),
                ncol=2, handlelength=0.82, columnspacing=0.68, handletextpad=0.30)
     style_ax(axD, grid_axis="x")
     axD.spines["bottom"].set_bounds(0, 100)
 
-    # ---- ROW 3 (y = 0.344..0.506): e (KO-H vs WT 2-kb split-squares) | f (f1 ΔRNA vs Δins + f2 DEGs vs Non-DEGs) ----
-    gsR3 = fig.add_gridspec(1, 2, width_ratios=[0.90, 1.18], wspace=0.38,
+    # ---- ROW 3 (y = 0.344..0.506): e (KO-H vs WT 2-kb split-squares) | f (f1 |ΔRNA| vs |Δins| + f2 DEGs vs Non-DEGs) ----
+    gsR3 = fig.add_gridspec(1, 2, width_ratios=[0.88, 1.18], wspace=0.45,
                             left=0.068, right=0.978, bottom=0.344, top=0.506)
     gsE = gsR3[0].subgridspec(1, 2, wspace=0.22)
     koh_loci = [
@@ -1060,23 +1074,22 @@ def render_edfig7(wm_pdf: str, out_pdf: str, out_jpg: str, jpg_dpi: int = 400):
 
     gsF = gsR3[1].subgridspec(1, 2, width_ratios=[1.05, 1.00], wspace=0.34)
     axF1 = fig.add_subplot(gsF[0])
-    axF1.axhline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
-    axF1.axvline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
-    axF1.scatter(x_rna5[~b_rna5], y_ins5[~b_rna5], s=5.5, color=C_UNBND, alpha=0.72, edgecolor="none", zorder=2)
-    axF1.scatter(x_rna5[b_rna5], y_ins5[b_rna5], s=6.5, color=C_BOUND, alpha=0.68, edgecolor="none", zorder=3)
-    slope, intercept = np.polyfit(x_rna5, y_ins5, 1)
-    xx_fit = np.linspace(-2.5, 2.5, 50)
+    axF1.scatter(x_rna1[~b_rna1], y_ins1[~b_rna1], s=3.8, color=C_UNBND, alpha=0.58, edgecolor="none", zorder=2)
+    axF1.scatter(x_rna1[b_rna1], y_ins1[b_rna1], s=4.8, color=C_BOUND, alpha=0.62, edgecolor="none", zorder=3)
+    slope, intercept = np.polyfit(x_rna1, y_ins1, 1)
+    xx_fit = np.linspace(0.0, 3.2, 50)
     axF1.plot(xx_fit, slope * xx_fit + intercept, color=C_DEG, lw=1.15, zorder=4)
-    axF1.text(0.04, 0.96, f"ρ = {rho5:.3f}, P = {p_rho5:.2f} (ns)",
-              transform=axF1.transAxes, ha="left", va="top", fontsize=6.8, fontweight="bold", color="#1E293B",
+    axF1.text(0.96, 0.96, f"ρ = {rho1:.3f}".replace("-", "−") + f", P = {p_rho1:.2f} (ns)",
+              transform=axF1.transAxes, ha="right", va="top", fontsize=6.8, fontweight="bold", color="#1E293B",
               bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.6))
-    axF1.text(0.04, 0.04, "1-kb (4 contrasts):\n|ρ| ≤ 0.033 (all ns)",
-              transform=axF1.transAxes, ha="left", va="bottom", fontsize=6.6, color="#475569", linespacing=1.12,
+    axF1.text(0.96, 0.78, "All 4 contrasts:\n|ρ| ≤ 0.033 (all ns)",
+              transform=axF1.transAxes, ha="right", va="top", fontsize=6.6, color="#475569", linespacing=1.12,
               bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.6))
-    axF1.set_xlim(-2.6, 2.6); axF1.set_ylim(-1.05, 1.25); axF1.set_yticks([-1, 0, 1])
-    axF1.set_xlabel("RNA log2FC (KO / WT)", fontsize=7.1, labelpad=1.2)
-    axF1.set_ylabel("Δinsulation (5 kb)", fontsize=7.1, labelpad=1.5)
-    axF1.set_title("f1  ΔRNA vs Δins", fontsize=7.6, fontweight="bold", loc="left", pad=3)
+    axF1.set_xlim(-0.08, 3.35); axF1.set_ylim(-0.05, 1.55)
+    axF1.set_xticks([0, 1, 2, 3]); axF1.set_yticks([0.0, 0.5, 1.0, 1.5])
+    axF1.set_xlabel("|RNA log2FC| (KO / WT)", fontsize=7.1, labelpad=1.2)
+    axF1.set_ylabel("|Δinsulation|", fontsize=7.1, labelpad=1.5)
+    axF1.set_title("f1  |ΔRNA| vs |Δins|", fontsize=7.6, fontweight="bold", loc="left", pad=3)
     style_ax(axF1)
 
     axF2 = fig.add_subplot(gsF[1])
@@ -1087,7 +1100,7 @@ def render_edfig7(wm_pdf: str, out_pdf: str, out_jpg: str, jpg_dpi: int = 400):
         axF2.text(i, max(r["r_deg"], r["r_non"]) + 2.0, "ns", ha="center", va="bottom", fontsize=6.9, color="#475569")
     axF2.set_xticks(xF); axF2.set_xticklabels([r["lbl"] for r in deg_stats], fontsize=7.0)
     axF2.set_ylim(0, 56); axF2.set_yticks([0, 25, 50])
-    axF2.set_ylabel("1-kb |Δins| > 0.25 (%)", fontsize=7.1, labelpad=1.5)
+    axF2.set_ylabel("|Δins| > 0.25 (%)", fontsize=7.1, labelpad=1.5)
     axF2.set_xlabel("Condition contrast", fontsize=7.1, labelpad=1.2)
     axF2.set_title("f2  DEGs vs Non-DEGs", fontsize=7.6, fontweight="bold", loc="left", pad=3)
     axF2.legend(frameon=False, fontsize=6.8, loc="upper right", ncol=1, handlelength=0.85, labelspacing=0.25)
@@ -1117,7 +1130,7 @@ def render_edfig7(wm_pdf: str, out_pdf: str, out_jpg: str, jpg_dpi: int = 400):
     fig_lbl(X_LEFT,         pA_top,        "a")
     fig_lbl(pB1.x0 - 0.068, pA_top,        "b")
     fig_lbl(X_LEFT,         pD.y1 + 0.008, "c")
-    fig_lbl(pD.x0  - 0.068, pD.y1 + 0.008, "d")
+    fig_lbl(pD.x0  - 0.092, pD.y1 + 0.008, "d")
     fig_lbl(X_LEFT,         pF1.y1 + 0.008,"e")
     fig_lbl(pF1.x0 - 0.056, pF1.y1 + 0.008,"f")
     fig_lbl(X_LEFT,         0.289,         "g")
