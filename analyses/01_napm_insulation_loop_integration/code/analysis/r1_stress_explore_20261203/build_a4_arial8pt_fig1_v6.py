@@ -6,7 +6,7 @@ strict Arial >= 8.0 pt, zero boxed headers, balanced 4-row layout:
   Row 1: A (Circos + Track Key) | B (B1 Loop-anchor binding + B2 Loop loss in napM-KO)
   Row 2: C (C1 WT & C2 napM-KO 1-kb insulation mean ± 95% CI)
        | D (Direction within changed 1-kb bins — 3 contrasts: KO vs WT, WT-H vs WT, KO-H vs WT)
-  Row 3: E (E1 rnhB Bound & E2 accD6 Unbound — WT-H vs WT 2-kb O/E split-square maps)
+  Row 3: E (E1 kstR & E2 citA — KO vs WT weakened Bound 2-kb O/E split-square maps)
        | F (F1 zmp1 & F2 PE_PGRS10 — KO-H vs WT weakened Bound 2-kb O/E split-square maps)
   Row 4: G (G1 ΔRNA vs Δins 5-kb scatter | G2 DEGs vs Non-DEGs 1-kb bar chart)
 
@@ -105,7 +105,7 @@ def load_5kb_bal_norm(fn):
 
 
 M2_WT,  ins2_WT,  OE2_WT  = load_2kb_uniform_ice("wt_5k.cool")
-M2_WH,  ins2_WH,  OE2_WH  = load_2kb_uniform_ice("hypoxia_5k.mcool")
+M2_KO,  ins2_KO,  OE2_KO  = load_2kb_uniform_ice("napm_ko_5k.cool")
 M2_KOH, ins2_KOH, OE2_KOH = load_2kb_uniform_ice("napmhypoxia_5k.mcool")
 
 
@@ -146,6 +146,7 @@ def mean_ci95(arr):
 genes["bin1k"] = np.clip((genes["tss"].values // 1000).astype(int), 0, nb1 - 1)
 gmap = genes.set_index("gene_id")["bin1k"].to_dict()
 deg_stats = []
+rna_ins_1kb = {}
 for lbl, dfn, c1, c0 in [
     ("KO",   "KOvsWT_supo_DEG_limma.csv",           "KO",     "WT"),
     ("WT-H", "hypoxiaWTvsWT_supo_DEG_limma.csv",    "WT_hyp", "WT"),
@@ -164,12 +165,18 @@ for lbl, dfn, c1, c0 in [
     cn = int((chg & v & (~has_deg)).sum()); nn = int((v & (~has_deg)).sum())
     _, fp = stats.fisher_exact([[cd, nd - cd], [cn, nn - cn]])
     deg_stats.append(dict(lbl=lbl, r_deg=100*cd/nd, r_non=100*cn/nn, pct_nondeg_of_chg=100*cn/(cd+cn), fp=fp))
+    bm_rna = ddf.groupby("bin1k")["avg_log2FC"].mean()
+    idx_1k = bm_rna.index.values
+    x_abs = np.abs(bm_rna.values)
+    y_abs = np.abs(d[idx_1k])
+    v_1k = np.isfinite(x_abs) & np.isfinite(y_abs)
+    rho_1k, p_1k = stats.spearmanr(x_abs[v_1k], y_abs[v_1k])
+    rna_ins_1kb[lbl] = dict(x=x_abs[v_1k], y=y_abs[v_1k], b=bm1[idx_1k[v_1k]], rho=rho_1k, p=p_1k)
 
-v5_rna = np.isfinite(b5["rna_mean_log2FC_KOvsWT"].values) & np.isfinite(b5["d_ins_KO_WT"].values)
-x_rna5 = b5.loc[v5_rna, "rna_mean_log2FC_KOvsWT"].values
-y_ins5 = b5.loc[v5_rna, "d_ins_KO_WT"].values
-b_rna5 = np.array([int(bi) in b_bins5_ov for bi in b5.loc[v5_rna, "bin"].values])
-rho5, p_rho5 = stats.spearmanr(x_rna5, y_ins5)
+x_rna1 = rna_ins_1kb["KO"]["x"]
+y_ins1 = rna_ins_1kb["KO"]["y"]
+b_rna1 = rna_ins_1kb["KO"]["b"]
+rho1, p_rho1 = rna_ins_1kb["KO"]["rho"], rna_ins_1kb["KO"]["p"]
 
 # ---------- STRICT ARIAL >= 8.0 pt & HARMONIOUS EDITORIAL PALETTE ----------
 plt.rcParams.update({
@@ -529,7 +536,7 @@ draw_mean_ci_panel(axC2, ko1_b, ko1_u, "C2  napM-KO", C_KO, ylim=(-0.125, +0.085
                    yticks=[-0.10, -0.05, 0.00, 0.05], p_txt="P=0.011*", sig=True, show_ylabel=False, show_zero=True)
 
 # Panel D: 3 contrasts ONLY (KO vs WT | WT-H vs WT | KO-H vs WT)
-axD = fig.add_axes([0.528, yR2_bot, 0.450, yR2_h])
+axD = fig.add_axes([0.556, yR2_bot, 0.422, yR2_h])
 yD = np.array([5.55, 4.65, 3.30, 2.40, 1.05, 0.15])
 pairs_st = [st_ko, st_wh, st_kwt]
 weak_pcts = [v for s in pairs_st for v in (s["pw_b"], s["pw_u"])]
@@ -538,11 +545,11 @@ w_cnts    = [v for s in pairs_st for v in (s["wb"],   s["wu"])]
 s_cnts    = [v for s in pairs_st for v in (s["sb"],   s["su"])]
 ylbls_D   = [
     f"Bound ({st_ko['cb']})",
-    f"Unb. ({st_ko['cu']:,})",
+    f"Unbound ({st_ko['cu']:,})",
     f"Bound ({st_wh['cb']})",
-    f"Unb. ({st_wh['cu']})",
+    f"Unbound ({st_wh['cu']})",
     f"Bound ({st_kwt['cb']})",
-    f"Unb. ({st_kwt['cu']})",
+    f"Unbound ({st_kwt['cu']})",
 ]
 
 for yd in [3.975, 1.725]:
@@ -553,9 +560,9 @@ axD.barh(yD, str_pcts, left=weak_pcts, height=0.68, color=C_STR, edgecolor="none
 
 for yv, wp, sp, wc, sc in zip(yD, weak_pcts, str_pcts, w_cnts, s_cnts):
     axD.text(wp / 2.0, yv, f"{wp:.1f}% ({wc})", ha="center", va="center",
-             fontsize=8.0, fontweight="bold", color="white", zorder=4)
+             fontsize=7.8, fontweight="bold", color="white", zorder=4)
     axD.text(wp + sp / 2.0, yv, f"{sp:.1f}% ({sc})", ha="center", va="center",
-             fontsize=8.0, fontweight="bold", color="white", zorder=4)
+             fontsize=7.8, fontweight="bold", color="white", zorder=4)
 
 brackets = [
     (4.65, 5.55, "#334155", "bold",   "KO vs WT (1,753)\n" r"OR=1.41, $P$=0.022*"),
@@ -568,30 +575,30 @@ for y0, y1, col, fw, txt in brackets:
              fontsize=8.0, fontweight=fw, color=col, linespacing=1.15)
 
 axD.set_yticks(yD); axD.set_yticklabels(ylbls_D, fontsize=8.0)
-axD.set_xlim(0, 152); axD.set_ylim(-0.45, 7.05); axD.set_xticks([0, 25, 50, 75, 100])
-axD.set_xlabel("Share of changed 1-kb bins (%)", fontsize=8.0, labelpad=1.5)
-axD.xaxis.set_label_coords(50.0 / 152.0, -0.135)
-axD.set_title("Direction within changed 1-kb bins", fontsize=8.5, fontweight="bold", loc="left", pad=4)
+axD.set_xlim(0, 155); axD.set_ylim(-0.45, 7.05); axD.set_xticks([0, 25, 50, 75, 100])
+axD.set_xlabel("Share of altered 1-kb bins (%)", fontsize=8.0, labelpad=1.5)
+axD.xaxis.set_label_coords(50.0 / 155.0, -0.135)
+axD.set_title("Insulation change direction in altered 1-kb bins", fontsize=8.5, fontweight="bold", loc="left", pad=4)
 axD.legend(frameon=False, fontsize=8.0, loc="upper left", bbox_to_anchor=(-0.03, 1.03),
            ncol=2, handlelength=0.85, columnspacing=0.70, handletextpad=0.35)
 style_ax(axD, grid_axis="x")
 axD.spines["bottom"].set_bounds(0, 100)
 
-# ---------------- ROW 3: Panel E (WT-H vs WT 2-kb maps) | Panel F (KO-H vs WT 2-kb maps) ----------------
+# ---------------- ROW 3: Panel E (KO vs WT 2-kb maps) | Panel F (KO-H vs WT 2-kb maps) ----------------
 gsE = fig.add_gridspec(1, 2, left=0.066, right=0.432, bottom=0.220, top=0.438, wspace=0.20)
 gsF = fig.add_gridspec(1, 2, left=0.562, right=0.928, bottom=0.220, top=0.438, wspace=0.20)
 
-wth_contrast_loci = [
-    dict(title="E1  rnhB (Bound, 1.42×)", idx=1605, res_kb=2.0,
-         M1=M2_WT, OE1=OE2_WT, OE2=OE2_WH, l1="WT", l2="WT-H/WT",
-         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.75,
-         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("WT-H", ins2_WH, C_HYP, "-", 1.2)],
+ko_weak_loci = [
+    dict(title="E1  kstR (Bound, 1.50×)", idx=2007, res_kb=2.0,
+         M1=M2_WT, OE1=OE2_WT, OE2=OE2_KO, l1="WT", l2="KO/WT",
+         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.80,
+         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("KO", ins2_KO, C_KO, "-", 1.2)],
          ins_yticks=[-2, -1, 0], hl_col=C_BOUND, show_arrow=True),
-    dict(title="E2  accD6 (Unbound, 1.27×)", idx=1260, res_kb=2.0,
-         M1=M2_WT, OE1=OE2_WT, OE2=OE2_WH, l1="WT", l2="WT-H/WT",
-         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.75,
-         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("WT-H", ins2_WH, C_HYP, "-", 1.2)],
-         ins_yticks=[-2, -1, 0], hl_col="#64748B", show_arrow=True),
+    dict(title="E2  citA (Bound, 1.31×)", idx=494, res_kb=2.0,
+         M1=M2_WT, OE1=OE2_WT, OE2=OE2_KO, l1="WT", l2="KO/WT",
+         c1_box=C_WT_D, vlim_hi=(-3.8, -0.2), hi_t0="−3.8", hi_t1="−0.2", vdiff=0.80,
+         ins_curves=[("WT", ins2_WT, C_WT, "-", 1.2), ("KO", ins2_KO, C_KO, "-", 1.2)],
+         ins_yticks=[-2, -1, 0], hl_col=C_BOUND, show_arrow=True),
 ]
 koh_weak_loci = [
     dict(title="F1  zmp1 (Bound, 1.77×)", idx=117, res_kb=2.0,
@@ -607,30 +614,29 @@ koh_weak_loci = [
 ]
 
 sq_axes_triples = []
-for ci, sp in enumerate(wth_contrast_loci):
+for ci, sp in enumerate(ko_weak_loci):
     sq_axes_triples.append(draw_split_locus_a4(fig, gsE[ci], sp, show_ylabel=(ci == 0), show_callouts=(ci == 0), show_cbar=(ci == 1)))
 for ci, sp in enumerate(koh_weak_loci):
     sq_axes_triples.append(draw_split_locus_a4(fig, gsF[ci], sp, show_ylabel=(ci == 0), show_callouts=False, show_cbar=(ci == 1)))
 
-# ---------------- ROW 4: Panel G (G1 ΔRNA vs Δins | G2 DEGs vs Non-DEGs) ----------------
+# ---------------- ROW 4: Panel G (G1 |ΔRNA| vs |Δins| | G2 DEGs vs Non-DEGs) ----------------
 axG1 = fig.add_axes([0.078, 0.042, 0.384, 0.128])
-axG1.axhline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
-axG1.axvline(0, color="#CBD5E1", lw=0.55, ls="--", zorder=1)
-axG1.scatter(x_rna5[~b_rna5], y_ins5[~b_rna5], s=7, color=C_UNBND, alpha=0.72, edgecolor="none", zorder=2)
-axG1.scatter(x_rna5[b_rna5], y_ins5[b_rna5], s=8, color=C_BOUND, alpha=0.68, edgecolor="none", zorder=3)
-slope, intercept = np.polyfit(x_rna5, y_ins5, 1)
-xx_fit = np.linspace(-2.5, 2.5, 50)
+axG1.scatter(x_rna1[~b_rna1], y_ins1[~b_rna1], s=4.5, color=C_UNBND, alpha=0.58, edgecolor="none", zorder=2)
+axG1.scatter(x_rna1[b_rna1], y_ins1[b_rna1], s=5.5, color=C_BOUND, alpha=0.62, edgecolor="none", zorder=3)
+slope, intercept = np.polyfit(x_rna1, y_ins1, 1)
+xx_fit = np.linspace(0.0, 3.2, 50)
 axG1.plot(xx_fit, slope * xx_fit + intercept, color=C_DEG, lw=1.2, zorder=4)
-axG1.text(0.03, 0.94, f"ρ = {rho5:.3f}, P = {p_rho5:.2f} (ns)",
-          transform=axG1.transAxes, ha="left", va="top", fontsize=8.0, fontweight="bold", color="#1E293B",
+axG1.text(0.97, 0.94, f"ρ = {rho1:.3f}".replace("-", "−") + f", P = {p_rho1:.2f} (ns)",
+          transform=axG1.transAxes, ha="right", va="top", fontsize=8.0, fontweight="bold", color="#1E293B",
           bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.8))
-axG1.text(0.03, 0.05, "1-kb (4 contrasts): |ρ| ≤ 0.033 (all ns)",
-          transform=axG1.transAxes, ha="left", va="bottom", fontsize=8.0, color="#475569",
+axG1.text(0.97, 0.72, "All 4 contrasts: |ρ| ≤ 0.033 (all ns)",
+          transform=axG1.transAxes, ha="right", va="top", fontsize=8.0, color="#475569",
           bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.8))
-axG1.set_xlim(-2.6, 2.6); axG1.set_ylim(-1.05, 1.25); axG1.set_yticks([-1, 0, 1])
-axG1.set_xlabel("RNA log2FC (KO / WT)", fontsize=8.0, labelpad=1.5)
-axG1.set_ylabel("Δinsulation (5 kb)", fontsize=8.0)
-axG1.set_title("G1  ΔRNA vs Δins (5 kb)", fontsize=8.5, fontweight="bold", loc="left", pad=4)
+axG1.set_xlim(-0.08, 3.35); axG1.set_ylim(-0.05, 1.55)
+axG1.set_xticks([0, 1, 2, 3]); axG1.set_yticks([0.0, 0.5, 1.0, 1.5])
+axG1.set_xlabel("|RNA log2FC| (KO / WT)", fontsize=8.0, labelpad=1.5)
+axG1.set_ylabel("|Δinsulation|", fontsize=8.0)
+axG1.set_title("G1  |ΔRNA| vs |Δins|", fontsize=8.5, fontweight="bold", loc="left", pad=4)
 style_ax(axG1)
 
 axG2 = fig.add_axes([0.562, 0.042, 0.416, 0.128])
@@ -642,7 +648,7 @@ for i, r in enumerate(deg_stats):
     axG2.text(i, top + 2.0, "ns", ha="center", va="bottom", fontsize=8.0, color="#475569")
 axG2.set_xticks(xG); axG2.set_xticklabels([r["lbl"] for r in deg_stats], fontsize=8.0)
 axG2.set_ylim(0, 56); axG2.set_yticks([0, 25, 50])
-axG2.set_ylabel("1-kb |Δins| > 0.25 (%)", fontsize=8.0)
+axG2.set_ylabel("|Δins| > 0.25 (%)", fontsize=8.0)
 axG2.set_xlabel("Condition contrast", fontsize=8.0, labelpad=1.5)
 axG2.set_title("G2  DEGs vs Non-DEGs", fontsize=8.5, fontweight="bold", loc="left", pad=4)
 axG2.text(0.97, 0.56, "65–91% of changed bins\nlack local DEGs", transform=axG2.transAxes,
@@ -676,7 +682,7 @@ X_LEFT = 0.012
 fig_lbl(X_LEFT,         pB1.y1 + 0.008, "A")
 fig_lbl(pB1.x0 - 0.068, pB1.y1 + 0.008, "B")
 fig_lbl(X_LEFT,         pC1.y1 + 0.010, "C")
-fig_lbl(pD.x0  - 0.088, pC1.y1 + 0.010, "D")
+fig_lbl(pD.x0  - 0.114, pC1.y1 + 0.010, "D")
 fig_lbl(X_LEFT,         pE.y1  + 0.010, "E")
 fig_lbl(pF.x0  - 0.056, pF.y1  + 0.010, "F")
 fig_lbl(X_LEFT,         pG1.y1 + 0.010, "G")

@@ -399,9 +399,9 @@ axD.text(107.5, 0.50, r"KO-H vs WT-H" "\n" r"OR = 6.22" "\n" r"$P = 2.2\times10^
 
 axD.set_yticks(yD); axD.set_yticklabels(ylbls_D, fontsize=8.0)
 axD.set_xlim(0, 146); axD.set_ylim(-0.62, 4.25); axD.set_xticks([0, 25, 50, 75, 100])
-axD.set_xlabel("Share of changed 1-kb bins (%)", fontsize=8.0, labelpad=1.5)
+axD.set_xlabel("Share of altered 1-kb bins (%)", fontsize=8.0, labelpad=1.5)
 axD.xaxis.set_label_coords(50.0 / 146.0, -0.095)
-axD.set_title("Direction within changed 1-kb bins", fontsize=8.5, fontweight="bold", loc="left", pad=5)
+axD.set_title("Insulation change direction in altered 1-kb bins", fontsize=8.5, fontweight="bold", loc="left", pad=5)
 axD.legend(frameon=False, fontsize=8.0, loc="upper left", bbox_to_anchor=(-0.02, 1.01),
            ncol=1, handlelength=0.9, labelspacing=0.25)
 style_ax(axD, grid_axis="x")

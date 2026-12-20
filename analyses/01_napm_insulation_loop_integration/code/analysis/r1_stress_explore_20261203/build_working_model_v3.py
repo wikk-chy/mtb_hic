@@ -542,19 +542,20 @@ def build_svg() -> str:
     <text x="36" y="63" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">interactions</text>
   </g>
 
-  <g transform="translate(684, 370)">
-    <rect x="0" y="0" width="204" height="22" rx="7" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
-    <text x="102" y="15" text-anchor="middle" font-size="11.8" font-weight="600" fill="#1E293B">14 interaction partners</text>
+  <g transform="translate(677, 365)">
+    <rect x="0" y="0" width="218" height="21" rx="7" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
+    <text x="109" y="14.5" text-anchor="middle" font-size="11.6" font-weight="600" fill="#1E293B">14 interaction partners</text>
 
-    <rect x="0" y="27" width="204" height="22" rx="7" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
-    <text x="102" y="42" text-anchor="middle" font-size="11.8" font-weight="600" fill="#1E293B">49 altered transcription factors</text>
+    <rect x="0" y="25" width="218" height="21" rx="7" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
+    <text x="109" y="39.5" text-anchor="middle" font-size="11.6" font-weight="600" fill="#1E293B">49 altered transcription factors</text>
 
-    <rect x="0" y="54" width="204" height="22" rx="7" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
-    <text x="102" y="69" text-anchor="middle" font-size="11.8" font-weight="600" fill="#1E293B"><tspan font-style="italic">lsr2</tspan> / <tspan font-style="italic">parA</tspan> / <tspan font-style="italic">parB</tspan> / <tspan font-style="italic">topA</tspan></text>
+    <rect x="0" y="50" width="218" height="33" rx="7" fill="#EDF4F0" stroke="#D4E5DC" stroke-width="0.9"/>
+    <text x="109" y="63.5" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1E293B">Altered downstream genes</text>
+    <text x="109" y="77.5" text-anchor="middle" font-size="10.4" font-weight="500" fill="#334155">such as <tspan font-style="italic">lsr2</tspan>, <tspan font-style="italic">parA</tspan>, <tspan font-style="italic">parB</tspan>, <tspan font-style="italic">topA</tspan></text>
 
-    <path d="M -8,4 Q -14,4 -14,14 L -14,32 Q -14,38 -20,38 Q -14,38 -14,44 L -14,62 Q -14,72 -8,72"
+    <path d="M -7,4 Q -13,4 -13,14 L -13,35 Q -13,41 -19,41 Q -13,41 -13,47 L -13,69 Q -13,79 -7,79"
           fill="none" stroke="#94A3B8" stroke-width="1.2"/>
-    <path d="M 212,4 Q 218,4 218,14 L 218,32 Q 218,38 224,38 Q 218,38 218,44 L 218,62 Q 218,72 212,72"
+    <path d="M 225,4 Q 231,4 231,14 L 231,35 Q 231,41 237,41 Q 231,41 231,47 L 231,69 Q 231,79 225,79"
           fill="none" stroke="#94A3B8" stroke-width="1.2"/>
   </g>
 
@@ -591,7 +592,7 @@ def build_svg() -> str:
   {dom3}
 
   <rect x="518" y="556" width="536" height="38" rx="11" fill="#EBF1FC" stroke="#C7DCFD" stroke-width="1"/>
-  <text x="786" y="580" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">Candidate routes for remodeling in unbound regions</text>
+  <text x="786" y="580" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">Candidate pathways for remodeling in unbound regions</text>
 </svg>
 </body>
 </html>
@@ -600,6 +601,7 @@ def build_svg() -> str:
 
 
 def main():
+    import tempfile, shutil
     html_path = f"{OUT_DIR}/working_model_v3.html"
     pdf_path = f"{OUT_DIR}/Response_Fig_1_Working_Model_v3.pdf"
     png_path = f"{OUT_DIR}/Response_Fig_1_Working_Model_v3.png"
@@ -609,16 +611,21 @@ def main():
         f.write(build_svg())
 
     chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    cmd = [
-        chrome,
-        "--headless=new",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--print-to-pdf-no-header",
-        f"--print-to-pdf={pdf_path}",
-        f"file://{html_path}",
-    ]
-    subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    tmp_prof = tempfile.mkdtemp(prefix="chrome_wm_")
+    try:
+        cmd = [
+            chrome,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-sandbox",
+            f"--user-data-dir={tmp_prof}",
+            "--print-to-pdf-no-header",
+            f"--print-to-pdf={pdf_path}",
+            f"file://{html_path}",
+        ]
+        subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    finally:
+        shutil.rmtree(tmp_prof, ignore_errors=True)
     print(f"Generated vector PDF: {pdf_path}")
 
     qa_code = f"""
