@@ -358,7 +358,7 @@ Primary Data,data/rnaseq/res_L#.csv,hic_review/review_data/rnaseq/res_L#.csv,sha
 Primary Data,data/rnaseq/res_N#.csv,hic_review/review_data/rnaseq/res_N#.csv,shared primary processed data or genome reference,968647,f26cda07f02774a4ccb7c5236d8fcb6577068aba5f43d1b9734e7e2910195881
 Repository,.gitignore,,repository root documentation or config,197,7de589d4f607b022634a85b750a935731d0df3a9a83924f32418d792eb424a0e
 Repository,LICENSE,,repository root documentation or config,1080,51a4189f9dbd216e112d9bac749114174aa013d305695943e096c4549c227516
-Repository,README.md,,repository root documentation or config,6890,d377af37ea2a4a6bee3fec518f08071128257b06363947108bfcf7ccaecdefea
+Repository,README.md,,repository root documentation or config,6913,776c9f4792236f790b7dec4f7dce302dac0ad2dc1463bb31c57173c5f1ddad10
 Repository,assets/readme_banner.png,,README visual banner,209466,c02d204840f94c2464b50904bd36c068ddb0df015fafbc7162bfcbfae07d2ddc
 Repository,manifests/analysis_lineage.csv,,Analysis module lineage table,2627,e79a72ce5f0a11cb307db71c0de6691549c8b3dd282b2f7a0093643c2a98caab
 Repository,manifests/analysis_lineage.json,,Analysis module lineage metadata,4706,8943496bc7cb8ff99c4c6806cbee89b8372861491731bdc1b9720abc775f2c2a
